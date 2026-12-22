@@ -24,7 +24,7 @@ export function renderGames(root) {
   const reps = getData().repertoires;
   let source = settings.gamesSource;
 
-  const form = h('div', { class: 'card games-form' });
+  const form = h('div', { class: 'card games-form glass' });
   const status = h('p', { class: 'muted small', 'aria-live': 'polite' });
   const results = h('div', { class: 'games-results' });
 
@@ -146,7 +146,7 @@ export function renderGames(root) {
         tile('Te pillaron o te saliste', (c['te-desviaste'] ?? 0) + (c['rival-se-salio'] ?? 0) + (c.hueco ?? 0), 'Dentro de tu repertorio'),
       ),
       actions.length
-        ? h('div', { class: 'card' },
+        ? h('div', { class: 'card glass' },
             h('h3', null, 'Qué hacer ahora'),
             h('p', { class: 'muted small' }, 'Por orden de importancia: primero lo que más te sale en tus partidas.'),
             actionList(actions, { limit: 12, onChange: renderResults }),
@@ -154,7 +154,7 @@ export function renderGames(root) {
           )
         : h('p', { class: 'notice ok' }, '¡Todo en orden! En estas partidas no hay nada que no tengas preparado.'),
 
-      h('details', { class: 'card' },
+      h('details', { class: 'card glass' },
         h('summary', null, h('h3', { class: 'inline' }, `Partida a partida (${analysis.length})`)),
         h('ul', { class: 'game-list' },
           analysis.map((r) => {
@@ -164,7 +164,9 @@ export function renderGames(root) {
               h('span', { class: `dot ${r.outcome}` }),
               h('div', null,
                 h('div', null,
-                  r.color ? `${r.color === 'white' ? '♔' : '♚'} vs ${r.opponent ?? '?'}` : `${hd.White ?? '?'} – ${hd.Black ?? '?'}`,
+                  r.color
+                    ? [h('span', { class: `side-dot ${r.color}`, title: `Con ${r.color === 'white' ? 'blancas' : 'negras'}` }), h('strong', null, r.opponent ?? '?')]
+                    : `${hd.White ?? '?'} – ${hd.Black ?? '?'}`,
                   h('span', { class: 'muted small' }, ` · ${(hd.Date ?? hd.UTCDate ?? '').replace(/\./g, '/')} · ${hd.Result ?? ''}`),
                 ),
                 h('div', { class: 'muted small' }, describe(r)),
@@ -196,7 +198,7 @@ function openReview(r, link) {
     sans: r.game.sans,
     color: r.color,
     link,
-    title: `${r.color === 'white' ? '♔' : '♚'} vs ${r.opponent ?? '?'} · ${(hd.Date ?? hd.UTCDate ?? '').replace(/\./g, '/')} · ${hd.Result ?? ''}`,
+    title: `Con ${r.color === 'white' ? 'blancas' : 'negras'} contra ${r.opponent ?? '?'} · ${(hd.Date ?? hd.UTCDate ?? '').replace(/\./g, '/')} · ${hd.Result ?? ''}`,
   };
   try {
     sessionStorage.setItem(REVIEW_KEY, JSON.stringify(reviewing));
@@ -216,9 +218,9 @@ export function reviewGame() {
 }
 
 function tile(label, value, sub) {
-  return h('div', { class: 'tile' },
-    h('span', { class: 'tile-label' }, label),
-    h('span', { class: 'tile-value' }, value),
+  return h('div', { class: 'stat glass' },
+    h('span', { class: 'stat-label' }, label),
+    h('span', { class: 'stat-value' }, value),
     h('span', { class: 'muted small' }, sub),
   );
 }

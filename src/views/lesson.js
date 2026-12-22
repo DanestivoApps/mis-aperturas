@@ -69,8 +69,8 @@ export function renderLesson(root, { id, n, hoy = false }) {
       h('h1', null, text.title),
       stepper,
     ),
-    h('div', { class: 'board-col' }, boardEl, lineEl),
-    h('div', { class: 'panel' }, say, body, actions),
+    h('div', { class: 'board-col' }, h('div', { class: 'tray glass' }, boardEl), lineEl),
+    h('div', { class: 'panel glass' }, say, body, actions),
   ));
 
   const board = createBoard(boardEl, {

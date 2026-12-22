@@ -22,10 +22,10 @@ export function renderHome(root) {
   const page = h('section', { class: 'page home' });
   root.append(page);
   if (!reps.length) {
-    page.append(welcome());
+    page.append(...welcome());
     return;
   }
-  const games = h('section', { class: 'home-games' });
+  const games = h('section', { class: 'home-games card glass' });
   page.append(
     today(reps),
     updateBanner() ?? '',
@@ -85,14 +85,16 @@ function today(reps) {
       ? h('a', { class: 'btn big', href: lesson.href }, 'Otra lección', icon('arrow'))
       : h('a', { class: 'btn big', href: '#/biblioteca' }, icon('book'), 'Aprender otra apertura');
 
-  return h('section', { class: 'today' },
-    h('div', { class: 'today-main' },
+  return h('section', { class: 'hero' },
+    heroBoard(lesson, reps),
+    h('div', { class: 'hero-sheet glass' },
+      h('div', { class: 'today-head' },
       h('h1', null, step ? 'Tu sesión de hoy' : 'Por hoy, hecho'),
-      h('p', { class: 'muted today-meta' }, [
+      h('p', { class: 'muted' }, [
         days ? plural(days, 'día seguido', 'días seguidos') : null,
-        goal ? `${moves} de ${goal} jugadas respondidas` : moves ? plural(moves, 'jugada respondida', 'jugadas respondidas') : null,
+        goal ? `${moves} de ${goal} jugadas hoy` : moves ? `${plural(moves, 'jugada', 'jugadas')} hoy` : null,
         !step && Number.isFinite(nextDue) ? `próximo repaso ${describeDue(nextDue)}` : null,
-      ].filter(Boolean).join(' · ')),
+      ].filter(Boolean).join(' · '))),
       h('ol', { class: 'today-steps' }, steps.map((s, i) => {
         const v = STEP_VIEW[s.id](s);
         const inner = [
@@ -102,17 +104,19 @@ function today(reps) {
         return h('li', { class: s.done ? 'done' : s === step ? 'now' : '' },
           s.href && !s.done ? h('a', { href: s.href }, inner) : h('div', null, inner));
       })),
-      h('div', { class: 'today-actions' }, action),
+      action,
     ),
-    lesson ? lessonPreview(lesson) : null,
   );
 }
 
 // La posición de la próxima lección, en grande: se ve de qué va antes de entrar.
-function lessonPreview({ rep, lesson, href }) {
+// Si no quedan lecciones, tu primera apertura.
+function heroBoard(next, reps) {
+  if (!next) return h('div', { class: 'hero-board' }, miniBoard(repFen(reps[0]), reps[0].color));
+  const { rep, lesson, href } = next;
   const line = lesson.lines[0];
   const at = line.path[line.fresh[0]];
-  return h('a', { class: 'today-board', href, tabindex: '-1', 'aria-hidden': 'true' }, miniBoard(rep.positions[at.from].fen, rep.color));
+  return h('a', { class: 'hero-board', href, tabindex: '-1', 'aria-hidden': 'true' }, miniBoard(rep.positions[at.from].fen, rep.color));
 }
 
 // ---------- Tus aperturas ----------
@@ -126,12 +130,12 @@ function openings(reps) {
     h('div', { class: 'section-head' },
       h('h2', null, 'Tus aperturas'),
       h('div', { class: 'section-actions' },
-        h('button', { class: 'btn', onClick: newRepDialog }, 'Crear una mía'),
+        h('button', { class: 'btn', onClick: newRepDialog }, icon('pencil'), 'Crear una mía'),
         h('a', { class: 'btn', href: '#/biblioteca' }, icon('plus'), 'Añadir curso')),
     ),
     groups.map(([title, list]) => h('div', { class: 'opening-group' },
       groups.length > 1 ? h('h3', null, title) : null,
-      h('ul', { class: 'opening-list' }, list.map((rep) => h('li', null, openingCard(rep)))))),
+      h('ul', { class: 'tiles-grid' }, list.map((rep) => h('li', null, openingCard(rep)))))),
     gaps.length
       ? h('p', { class: 'home-gaps' }, 'Aún no tienes nada preparado contra ', h('strong', null, gaps.slice(0, 3).map((g) => g.label).join(', ')),
           gaps.length > 3 ? ` y ${gaps.length - 3} más` : '', '. ', h('a', { href: '#/plan' }, 'Ver qué te conviene'))
@@ -146,12 +150,12 @@ function openingCard(rep) {
   const done = lessons.filter((l) => isLearned(rep, l)).length;
   const pct = lessons.length ? Math.round((done / lessons.length) * 100) : 0;
   const status = s.due ? `${s.due} por repasar` : !s.total ? 'Sin jugadas todavía' : done === lessons.length ? 'Al día' : `${done} de ${lessons.length} lecciones`;
-  return h('a', { class: 'opening-card', href: `#/apertura/${rep.id}` },
+  return h('a', { class: 'tile', href: `#/apertura/${rep.id}` },
     miniBoard(course ? courseFen(course) : repFen(rep), rep.color),
-    h('span', { class: 'opening-card-text' },
+    h('span', { class: 'tile-label glass' },
       h('strong', null, rep.name),
       h('span', { class: `small ${s.due ? 'due' : 'muted'}` }, status),
-      h('span', { class: 'progress', role: 'img', 'aria-label': `${done} de ${lessons.length} lecciones aprendidas` }, h('span', { style: `width:${pct}%` }))));
+      pct ? h('span', { class: 'progress', role: 'img', 'aria-label': `${done} de ${lessons.length} lecciones aprendidas` }, h('span', { style: `width:${pct}%` })) : null));
 }
 
 // ---------- Tus partidas ----------
@@ -193,7 +197,7 @@ function gamesCard(reps, report) {
 function updateBanner() {
   const outdated = outdatedReps();
   if (!outdated.length) return null;
-  return h('div', { class: 'notice info' },
+  return h('div', { class: 'notice info glass' },
     h('span', null, `Hay una versión mejorada de ${outdated.length === 1 ? outdated[0].name : `${outdated.length} de tus cursos`}. Tu progreso se conserva.`),
     h('button', {
       class: 'btn small',
@@ -252,20 +256,25 @@ function newRepDialog() {
 
 // ---------- Primera vez ----------
 function welcome() {
-  const picks = ['italiana', 'londres', 'caro-kann'].map(getCourse);
-  return h('div', { class: 'welcome' },
-    h('h1', null, 'Aprende a jugar tus aperturas, no solo a memorizarlas'),
-    h('p', { class: 'lead' }, 'Lecciones de cinco jugadas con el porqué de cada una. Luego las recuerdas sin ayuda, y vuelven justo antes de que las olvides.'),
-    h('h2', null, 'Empieza por una de estas'),
-    h('ul', { class: 'welcome-picks' }, picks.map((c) => h('li', null,
-      h('a', { class: 'course-tile', href: `#/apertura/${c.id}` },
+  const picks = ['italiana', 'londres', 'caro-kann', 'escandinava'].map(getCourse);
+  return [
+    h('section', { class: 'hero' },
+      h('div', { class: 'hero-board' }, miniBoard(courseFen(picks[0]), 'white')),
+      h('div', { class: 'hero-sheet glass' },
+        h('h1', null, 'Aprende a jugar tus aperturas, no solo a memorizarlas'),
+        h('p', { class: 'lead' }, 'Lecciones de cinco jugadas con el porqué de cada una. Luego las recuerdas sin ayuda, y vuelven justo antes de que las olvides.'),
+        h('a', { class: 'btn primary big', href: `#/apertura/${picks[0].id}` }, 'Empezar con la Italiana', icon('arrow')))),
+    h('h2', null, 'O empieza por una de estas'),
+    h('ul', { class: 'tiles-grid' }, picks.map((c) => h('li', null,
+      h('a', { class: 'tile', href: `#/apertura/${c.id}` },
         miniBoard(courseFen(c), c.color),
-        h('strong', null, c.name),
-        h('span', { class: 'muted small' }, `Con ${c.color === 'white' ? 'blancas' : 'negras'}, contra ${c.against}`))))),
+        h('span', { class: 'tile-label glass' },
+          h('strong', null, c.name),
+          h('span', { class: 'muted small' }, `Con ${c.color === 'white' ? 'blancas' : 'negras'}, contra ${c.against}`)))))),
     h('div', { class: 'welcome-more' },
       h('a', { class: 'btn', href: '#/biblioteca' }, icon('book'), `Ver las ${COURSES.length} aperturas`),
       h('a', { class: 'btn', href: '#/plan' }, icon('target'), 'Que me proponga un repertorio'),
       h('button', { class: 'btn', onClick: newRepDialog }, icon('pencil'), 'Crear el mío')),
     h('p', { class: 'muted small' }, '¿Vienes de otro dispositivo? Recupera tu copia en ', h('a', { href: '#/ajustes' }, 'Ajustes'), '.'),
-  );
+  ];
 }

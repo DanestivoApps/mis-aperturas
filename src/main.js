@@ -1,9 +1,10 @@
-import '@fontsource-variable/archivo/standard.css';
+import '@fontsource-variable/sn-pro';
 import '@lichess-org/chessground/assets/chessground.base.css';
 import '@lichess-org/chessground/assets/chessground.brown.css';
 import '@lichess-org/chessground/assets/chessground.cburnett.css';
-import './style.css';
-import './learn.css';
+import './styles/base.css';
+import './styles/glass.css';
+import './styles/screens.css';
 
 import { applyBoardTheme } from './board.js';
 import { closeDialogs } from './dom.js';
@@ -22,8 +23,10 @@ import { reviewGame } from './views/games.js';
 import { renderTactics } from './views/tactics.js';
 import { renderLesson } from './views/lesson.js';
 import { renderOpening } from './views/opening.js';
-import { applyTheme } from './theme.js';
+import { applyTheme, watchSystemTheme } from './theme.js';
 import { startPwa } from './pwa.js';
+import { startGlass } from './glass.js';
+import { getSettings } from './store.js';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -67,6 +70,7 @@ function route() {
   cleanup = null;
   closeDialogs();
   app.replaceChildren();
+  window.scrollTo(0, 0); // con la página vacía: después de pintar, a veces el navegador recupera la posición anterior
   const hash = location.hash || '#/';
   const [path, search = ''] = hash.split('?');
   const query = new URLSearchParams(search);
@@ -86,9 +90,13 @@ function route() {
     : path.startsWith('#/revisar') ? 'partidas'
     : path.startsWith('#/apertura') || (path.startsWith('#/tacticas') && query.get('hoy') !== '1') ? 'biblioteca'
     : ['biblioteca', 'estadisticas', 'partidas', 'ajustes', 'plan'].find((s) => path.startsWith(`#/${s}`)) ?? 'home';
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.section === section));
+  const nav = document.querySelector('.nav');
+  const tabs = [...nav.querySelectorAll('a')];
+  const before = tabs.findIndex((a) => a.classList.contains('on'));
+  const now = tabs.findIndex((a) => a.dataset.section === section);
+  if (before >= 0 && now !== before) nav.dataset.dir = now > before ? 'right' : 'left'; // la gota se estira hacia donde va
+  tabs.forEach((a, i) => a.classList.toggle('on', i === now));
   document.title = TITLES[section] ? `${TITLES[section]} · Mis Aperturas` : 'Mis Aperturas';
-  window.scrollTo(0, 0);
 }
 
 // Cierra los menús desplegables al hacer clic fuera de ellos o con Escape.
@@ -103,7 +111,9 @@ document.addEventListener('keydown', (e) => {
 });
 
 applyTheme();
+watchSystemTheme();
 applyBoardTheme();
+startGlass(getSettings().glass);
 window.addEventListener('hashchange', route);
 route();
 

@@ -14,7 +14,7 @@ export function renderPlan(root) {
   const settings = getSettings();
   let first = settings.planFirst ?? guessFirst();
   let style = settings.planStyle ?? 'solido';
-  const body = h('div');
+  const body = h('div', { class: 'plan-page' });
 
   root.append(h('section', { class: 'page' },
     h('div', { class: 'page-head' },
@@ -46,7 +46,7 @@ export function renderPlan(root) {
     const gaps = coverageGaps(reps);
 
     fill(body,
-      h('div', { class: 'card' },
+      h('div', { class: 'card glass' },
         h('h3', null, '¿Con qué abres con blancas?'),
         choice(FIRSTS, first, (id) => { first = id; updateSettings({ planFirst: id }); render(); }),
         h('h3', null, '¿Cómo te gusta jugar?'),
@@ -69,11 +69,11 @@ export function renderPlan(root) {
   function planRow({ course, slots, alternatives }) {
     const covers = slots.map((s) => s.label).join(' · ');
     if (!course) {
-      return h('div', { class: 'card plan-row' },
+      return h('div', { class: 'card plan-row glass' },
         h('div', null, h('strong', null, covers), h('p', { class: 'muted small' }, 'Ningún curso de la biblioteca lo cubre todavía: prepáralo en el editor.')));
     }
     const mine = ownedFrom(course.id);
-    return h('div', { class: `card plan-row ${mine ? 'owned' : ''}` },
+    return h('div', { class: `card glass plan-row ${mine ? 'owned' : ''}` },
       h('div', null,
         h('a', { href: `#/apertura/${mine?.id ?? course.id}` }, h('strong', null, course.name)),
         h('p', { class: 'muted small' }, 'Cubre: ', covers),
@@ -83,7 +83,7 @@ export function renderPlan(root) {
           : null,
       ),
       mine
-        ? h('span', { class: 'chip due' }, '✓ Lo tienes')
+        ? h('span', { class: 'chip due' }, icon('check'), 'Lo tienes')
         : h('div', { class: 'rep-actions' },
             h('button', {
               class: 'btn primary',

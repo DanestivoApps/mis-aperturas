@@ -1,4 +1,5 @@
 // Utilidades mínimas de DOM.
+import { icon } from './icons.js';
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -26,7 +27,7 @@ let toastTimer;
 export function toast(message, kind = 'info', action = null, { duration = action ? 7000 : 2600 } = {}) {
   let el = document.getElementById('toast');
   if (!el) {
-    el = h('div', { id: 'toast', role: 'status' });
+    el = h('div', { id: 'toast', class: 'glass', role: 'status' });
     document.body.append(el);
   }
   const hide = () => el.classList.remove('show', 'has-action');
@@ -67,12 +68,12 @@ export function openDialog(title, ...content) {
   closeDialogs();
   const dialog = h(
     'dialog',
-    { class: 'dialog' },
+    { class: 'dialog glass' },
     h('div', { class: 'dialog-head' },
       h('h2', null, title),
-      h('button', { class: 'icon-btn', 'aria-label': 'Cerrar', onClick: () => dialog.close() }, '✕'),
+      h('button', { class: 'icon-btn', 'aria-label': 'Cerrar', onClick: () => dialog.close() }, icon('x')),
     ),
-    ...content,
+    h('div', { class: 'dialog-body' }, ...content),
   );
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
@@ -91,7 +92,7 @@ export function closeDialogs() {
 export function dropdown(summary, items, { label = 'Más opciones', className = '' } = {}) {
   const details = h('details', { class: `menu ${className}` });
   const close = () => (details.open = false);
-  const list = h('div', { class: 'menu-list', role: 'menu' },
+  const list = h('div', { class: 'menu-list glass', role: 'menu' },
     items.filter(Boolean).map((item) => {
       if (item === 'sep') return h('hr', { class: 'menu-sep' });
       const props = {
@@ -118,10 +119,11 @@ export function dropdown(summary, items, { label = 'Más opciones', className = 
 // Coloca el menú abierto dentro de la pantalla: lo abre hacia arriba o lo desplaza a un lado si no cabe.
 function fitMenu(details, list) {
   const margin = 8;
+  list.style.animation = 'none'; // se mide con su tamaño final, no a mitad de la animación
   list.style.transform = '';
   details.classList.remove('menu-flip');
   // En el móvil, la barra de abajo tapa el final de la pantalla.
-  const barHeight = document.querySelector('.nav')?.getBoundingClientRect().top > innerHeight / 2 ? 76 : margin;
+  const barHeight = document.querySelector('.nav')?.getBoundingClientRect().top > innerHeight / 2 ? 92 : margin;
   let box = list.getBoundingClientRect();
   if (box.bottom > innerHeight - barHeight && details.getBoundingClientRect().top - box.height > margin) {
     details.classList.add('menu-flip');
@@ -130,4 +132,5 @@ function fitMenu(details, list) {
   const width = document.documentElement.clientWidth;
   const shift = box.right > width - margin ? width - margin - box.right : box.left < margin ? margin - box.left : 0;
   if (shift) list.style.transform = `translateX(${shift}px)`;
+  list.style.animation = '';
 }

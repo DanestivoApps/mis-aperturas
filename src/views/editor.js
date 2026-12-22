@@ -32,7 +32,7 @@ export function renderEditor(root, { id, ruta = '' }) {
 
   const boardEl = h('div', { class: 'board' });
   const head = h('div', { class: 'panel-head' });
-  const panel = h('div', { class: 'panel' });
+  const panel = h('div', { class: 'panel glass' });
   // El explorador se abre solo si ya tienes token; recuerda si lo abres o cierras.
   let explorerOpen = Boolean(settings.lichessToken);
 
@@ -40,13 +40,13 @@ export function renderEditor(root, { id, ruta = '' }) {
     h('section', { class: 'layout with-head' },
       head,
       h('div', { class: 'board-col' },
-        boardEl,
-        h('div', { class: 'board-controls' },
-          h('button', { class: 'icon-btn', title: 'Inicio (Inicio)', onClick: () => go(0) }, '⏮'),
-          h('button', { class: 'icon-btn', title: 'Atrás (←)', onClick: () => go(cursor - 1) }, '◀'),
-          h('button', { class: 'icon-btn', title: 'Adelante (→)', onClick: forward }, '▶'),
-          h('button', { class: 'icon-btn', title: 'Final (Fin)', onClick: () => go(fullPath.length) }, '⏭'),
-          h('button', { class: 'icon-btn', title: 'Girar tablero (F)', onClick: () => board.toggleOrientation() }, '⟲'),
+        h('div', { class: 'tray glass' }, boardEl),
+        h('div', { class: 'board-controls glass' },
+          h('button', { class: 'icon-btn', title: 'Inicio (Inicio)', onClick: () => go(0) }, icon('first')),
+          h('button', { class: 'icon-btn', title: 'Atrás (←)', onClick: () => go(cursor - 1) }, icon('back')),
+          h('button', { class: 'icon-btn', title: 'Adelante (→)', onClick: forward }, icon('forward')),
+          h('button', { class: 'icon-btn', title: 'Final (Fin)', onClick: () => go(fullPath.length) }, icon('last')),
+          h('button', { class: 'icon-btn', title: 'Girar tablero (F)', onClick: () => board.toggleOrientation() }, icon('flip')),
         ),
       ),
       panel,
@@ -138,7 +138,7 @@ export function renderEditor(root, { id, ruta = '' }) {
     const suggestEl = moves.length ? null : h('div', { class: 'suggest' }, h('p', { class: 'muted small' }, 'Buscando sugerencias…'));
     let hint;
     if (userTurn && !moves.length) {
-      hint = h('div', { class: 'notice warn' }, '⚠ Aún no tienes respuesta aquí. Elige una de las sugerencias o juega en el tablero la que quieras.');
+      hint = h('div', { class: 'notice warn' }, icon('alert'), ' Aún no tienes respuesta aquí. Elige una de las sugerencias o juega en el tablero la que quieras.');
     } else if (!moves.length) {
       hint = h('p', { class: 'muted' }, 'Turno del rival. Añade las jugadas del rival que quieres preparar: las más habituales están abajo.');
     } else if (userTurn && moves.length > 1) {
@@ -179,7 +179,7 @@ export function renderEditor(root, { id, ruta = '' }) {
           ),
         ),
         parentCount(rep, key) > 1
-          ? h('p', { class: 'muted small transpo' }, '↔ A esta posición también se llega con otro orden de jugadas de tu repertorio.')
+          ? h('p', { class: 'muted small transpo' }, 'A esta posición también se llega con otro orden de jugadas de tu repertorio.')
           : null,
       ),
 
@@ -270,7 +270,7 @@ export function renderEditor(root, { id, ruta = '' }) {
           title: 'Todas las líneas en orden aleatorio, sin tocar tus fechas de repaso',
         }, cursor ? 'Practicar desde aquí' : 'Practicar todo'),
         gaps.length ? h('button', { class: 'btn', onClick: () => jumpToGap(gaps) }, 'Ir a un hueco sin respuesta') : null,
-        dropdown('Más ▾', [
+        dropdown([icon('more'), 'Más'], [
           { label: 'Importar PGN o estudio de Lichess', onClick: openImport },
           {
             label: cursor ? 'Revisar desde aquí con el motor' : 'Revisar con el motor',
@@ -717,7 +717,7 @@ export function renderEditor(root, { id, ruta = '' }) {
                 }),
               )
             : h('p', { class: 'notice ok' }, results.length
-                ? '✓ No hay jugadas dudosas entre las que tienen evaluación.'
+                ? 'No hay jugadas dudosas entre las que tienen evaluación.'
                 : 'Lichess no tiene evaluación para estas posiciones.'),
         );
       })

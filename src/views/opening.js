@@ -77,8 +77,8 @@ export function renderOpening(root, { id }) {
   const learned = rep ? mine.filter((l) => isLearned(rep, l)).length : 0;
 
   const head = h('header', { class: 'opening-head' },
-    h('div', { class: 'opening-board' }, boardEl),
-    h('div', { class: 'opening-info' },
+    h('div', { class: 'opening-board tray glass' }, boardEl),
+    h('div', { class: 'opening-info glass' },
       h('div', { class: 'opening-title' },
         h('div', null,
           h('p', { class: 'opening-side' }, h('span', { class: `side-dot ${color}` }),
@@ -153,8 +153,8 @@ export function renderOpening(root, { id }) {
             },
           }, icon('plus'), 'Añadir este nivel')
         : null) : null;
-    if (owned || (!rep && level === 0)) return h('section', { class: 'level-block' }, title, rows);
-    return h('section', { class: 'level-block' }, title,
+    if (owned || (!rep && level === 0)) return h('section', { class: 'level-block card glass' }, title, rows);
+    return h('section', { class: 'level-block card glass' }, title,
       h('details', { class: 'level-more' }, h('summary', null, 'Ver sus lecciones'), rows));
   }
 
@@ -175,7 +175,7 @@ export function renderOpening(root, { id }) {
     return h('section', { class: 'opening-section' },
       h('h2', null, 'Practicar'),
       h('ul', { class: 'practice-list' }, tiles.filter(Boolean).map(([ico, title, desc, href]) =>
-        h('li', null, h('a', { href }, icon(ico), h('span', null, h('strong', null, title), h('span', null, desc)))))));
+        h('li', null, h('a', { class: 'glass', href }, icon(ico), h('span', null, h('strong', null, title), h('span', null, desc)))))));
   }
 
   const levels = [...new Set(lessons.map((l) => l.level))].sort((a, b) => (a ?? 9) - (b ?? 9));
@@ -183,7 +183,7 @@ export function renderOpening(root, { id }) {
     head,
     lessons.length ? h('section', { class: 'opening-section' }, h('h2', null, 'Lecciones'), levels.map(lessonGroup)) : null,
     practice(),
-    course ? h('details', { class: 'opening-about' },
+    course ? h('details', { class: 'opening-about card glass' },
       h('summary', null, 'Todo lo que cubre el curso'),
       h('p', null, course.intro),
       h('ul', null, course.covers.map((c) => h('li', null, c)))) : null,

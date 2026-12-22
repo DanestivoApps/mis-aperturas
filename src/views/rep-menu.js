@@ -1,6 +1,7 @@
 // Menú ⋯ de un repertorio: editar, exportar, reiniciar y borrar.
 import { toast, download, safeFilename, dropdown } from '../dom.js';
 import { addRepertoire, removeRepertoire, save } from '../store.js';
+import { icon } from '../icons.js';
 import { newRepertoire, exportPgn, resetProgress } from '../repertoire.js';
 import { restoreCourse, repSnapshot, restoreSnapshot } from '../courses.js';
 
@@ -17,7 +18,7 @@ const undo = (rep, snap) => ({
 });
 
 export function repMenu(rep) {
-  return dropdown('⋯', [
+  return dropdown(icon('more'), [
     { label: 'Ver y editar las jugadas', href: `#/editar/${rep.id}` },
     {
       label: 'Cambiar el nombre',

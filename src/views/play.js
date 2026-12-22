@@ -53,8 +53,8 @@ export function renderPlay(root, { fen = START_FEN, color = 'white', game = null
     }, l.label));
   const levelCard = h('div', { class: 'card' }, h('h3', null, 'Nivel del motor'), h('div', { class: 'segmented' }, levelBtns));
   const nav = {
-    back: h('button', { class: 'icon-btn', title: 'Jugada anterior (←)', onClick: () => select((review?.selected ?? 0) - 1) }, '◀'),
-    forward: h('button', { class: 'icon-btn', title: 'Jugada siguiente (→)', onClick: () => select((review?.selected ?? -1) + 1) }, '▶'),
+    back: h('button', { class: 'icon-btn', title: 'Jugada anterior (←)', onClick: () => select((review?.selected ?? 0) - 1) }, icon('back')),
+    forward: h('button', { class: 'icon-btn', title: 'Jugada siguiente (→)', onClick: () => select((review?.selected ?? -1) + 1) }, icon('forward')),
   };
 
   root.append(h('section', { class: 'layout with-head' },
@@ -66,16 +66,16 @@ export function renderPlay(root, { fen = START_FEN, color = 'white', game = null
         : h('p', { class: 'muted small' }, 'Sigue la partida desde donde acaba tu línea y luego revísala: verás qué jugadas fueron buenas y qué había que jugar.'),
     ),
     h('div', { class: 'board-col' },
-      h('div', { class: 'board-wrap' }, evalBar, boardEl),
-      h('div', { class: 'board-controls' },
+      h('div', { class: 'board-wrap tray glass' }, evalBar, boardEl),
+      h('div', { class: 'board-controls glass' },
         nav.back,
         nav.forward,
-        game ? null : h('button', { class: 'icon-btn', title: 'Deshacer tu última jugada', onClick: undo }, '↶'),
-        h('button', { class: 'icon-btn', title: 'Girar el tablero', onClick: () => { board.toggleOrientation(); evalBar.classList.toggle('flipped'); } }, '⟲'),
-        game ? null : h('button', { class: 'icon-btn', title: 'Empezar de nuevo desde la posición de partida', onClick: restart }, '⏮'),
+        game ? null : h('button', { class: 'icon-btn', title: 'Deshacer tu última jugada', onClick: undo }, icon('undo')),
+        h('button', { class: 'icon-btn', title: 'Girar el tablero', onClick: () => { board.toggleOrientation(); evalBar.classList.toggle('flipped'); } }, icon('flip')),
+        game ? null : h('button', { class: 'icon-btn', title: 'Empezar de nuevo desde la posición de partida', onClick: restart }, icon('first')),
       ),
     ),
-    h('div', { class: 'panel' },
+    h('div', { class: 'panel glass' },
       status,
       h('div', { class: 'actions' }, reviewBtn, resumeBtn),
       reviewEl,
@@ -120,7 +120,7 @@ export function renderPlay(root, { fen = START_FEN, color = 'white', game = null
       const num = ply % 2 === 0 ? `${startMove + ply / 2}. ` : i === 0 ? `${startMove}... ` : '';
       const info = review?.moves[i];
       const v = info ? VERDICTS[info.verdict] : null;
-      return [
+      return h('span', { class: 'mv-pair' },
         num ? h('span', { class: 'mv-num' }, num) : null,
         h('button', {
           type: 'button',
@@ -128,7 +128,7 @@ export function renderPlay(root, { fen = START_FEN, color = 'white', game = null
           disabled: !review,
           onClick: () => select(i),
         }, san(m.san), v && (info.mine ? info.verdict !== 'buena' : ['error', 'grave'].includes(info.verdict)) ? h('sup', null, v.symbol) : null),
-      ];
+      );
     }));
   }
 
@@ -202,7 +202,7 @@ export function renderPlay(root, { fen = START_FEN, color = 'white', game = null
     reviewBtn.hidden = true;
     resumeBtn.hidden = Boolean(game);
     levelCard.hidden = true;
-    say('Revisión: pulsa una jugada de la lista o usa ◀ ▶ (flechas del teclado).', 'info');
+    say('Revisión: pulsa una jugada de la lista o pasa de una a otra con las flechas.', 'info');
     sync();
     // Una evaluación por posición: la de partida y la que deja cada jugada.
     const fens = [played[0].before, ...played.map((m) => m.after)];

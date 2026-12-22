@@ -1,0 +1,164 @@
+/* Colores, fondos, letra y reglas generales.
+   Cada fondo (Ajustes › Fondo) son dos tonos: el de la sala (--h) y el de la luz que la ilumina (--lh).
+   Todo lo demás sale de ahí. Verde y rojo solo significan acierto y fallo. */
+
+:root { color-scheme: light dark; }
+
+[data-scene] { --h: 200; --c: 0.05; --lh: 52; --lc: 0.12; } /* Laguna */
+[data-scene='nogal'] { --h: 50; --c: 0.045; --lh: 66; --lc: 0.125; }
+[data-scene='ciruela'] { --h: 335; --c: 0.065; --lh: 20; --lc: 0.13; }
+[data-scene='grafito'] { --h: 255; --c: 0.014; --lh: 235; --lc: 0.05; }
+
+[data-scene] {
+  --bg: light-dark(oklch(0.87 calc(var(--c) * 0.75) var(--h)), oklch(0.31 calc(var(--c) * 1.1) var(--h)));
+  --square-a: light-dark(oklch(0.93 calc(var(--c) * 0.4) var(--h)), oklch(0.4 calc(var(--c) * 1.25) var(--h)));
+  --square-b: light-dark(oklch(0.83 calc(var(--c) * 0.95) var(--h)), oklch(0.28 var(--c) var(--h)));
+  --sun: light-dark(oklch(0.93 calc(var(--lc) * 0.75) var(--lh)), oklch(0.47 calc(var(--lc) * 0.95) var(--lh)));
+
+  --ink: light-dark(oklch(0.23 0.035 var(--h)), oklch(0.975 0.008 var(--h)));
+  --muted: light-dark(oklch(0.38 0.035 var(--h)), oklch(0.905 0.02 var(--h)));
+  --glow: light-dark(oklch(0.41 calc(var(--lc) * 0.9) var(--lh)), oklch(0.9 calc(var(--lc) * 0.72) var(--lh)));
+  --glow-soft: light-dark(oklch(0.72 var(--lc) var(--lh) / 0.3), oklch(0.8 var(--lc) var(--lh) / 0.22));
+
+  /* Vidrio */
+  --tint: light-dark(oklch(0.985 0.008 var(--h) / 0.46), oklch(0.27 var(--c) var(--h) / 0.4));
+  --tint-strong: light-dark(oklch(0.985 0.008 var(--h) / 0.74), oklch(0.25 var(--c) var(--h) / 0.74));
+  --tint-board: light-dark(oklch(0.985 0.008 var(--h) / 0.66), oklch(0.25 var(--c) var(--h) / 0.68)); /* encima de un tablero */
+  --tint-solid: light-dark(oklch(0.955 0.012 var(--h)), oklch(0.27 var(--c) var(--h)));
+  --rim: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.75));
+  --rim-dim: light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.1));
+  --shade: light-dark(oklch(0.35 0.05 var(--h) / 0.2), oklch(0.08 0.03 var(--h) / 0.42));
+
+  /* Lo que va dentro del vidrio */
+  --fill: light-dark(oklch(0.99 0.004 var(--h) / 0.5), oklch(0.99 0.01 var(--h) / 0.1));
+  --fill-2: light-dark(oklch(0.995 0.004 var(--h) / 0.82), oklch(0.99 0.01 var(--h) / 0.15));
+  --well: light-dark(oklch(0.35 0.05 var(--h) / 0.1), oklch(0.1 0.03 var(--h) / 0.34));
+  --line: light-dark(oklch(0.3 0.04 var(--h) / 0.15), oklch(0.98 0.01 var(--h) / 0.13));
+
+  /* El botón principal: luz sobre oscuro, tinta sobre claro */
+  --lamp: light-dark(oklch(0.27 0.05 var(--h) / 0.94), oklch(0.975 0.022 var(--lh) / 0.93));
+  --lamp-ink: light-dark(oklch(0.985 0.01 var(--h)), oklch(0.24 0.045 var(--h)));
+
+  --ok: light-dark(oklch(0.42 0.11 155), oklch(0.87 0.15 155));
+  --bad: light-dark(oklch(0.45 0.17 27), oklch(0.86 0.085 27));
+  --warn: light-dark(oklch(0.43 0.1 70), oklch(0.89 0.11 88));
+  --ok-soft: light-dark(oklch(0.75 0.15 155 / 0.3), oklch(0.75 0.16 155 / 0.22));
+  --bad-soft: light-dark(oklch(0.72 0.16 27 / 0.28), oklch(0.6 0.2 27 / 0.3));
+  --warn-soft: light-dark(oklch(0.82 0.14 80 / 0.38), oklch(0.8 0.13 80 / 0.2));
+
+  --spring: linear(0, 0.127, 0.389, 0.658, 0.869, 1.004, 1.07, 1.087, 1.075, 1.053, 1.029, 1.011, 0.999, 0.994, 0.992, 0.995, 0.999, 1);
+  --glide: cubic-bezier(0.22, 0.9, 0.25, 1);
+
+  --bar: 76px; /* alto que ocupa la barra flotante, con su margen */
+}
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html {
+  overflow-x: clip;
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--bar) + 12px);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--ink);
+  font: 450 1rem/1.5 'SN Pro Variable', 'SN Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- El fondo: un tablero enorme, desenfocado, con una luz ---------- */
+
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--bg);
+  pointer-events: none;
+}
+
+.scene::before {
+  content: '';
+  position: absolute;
+  inset: -40vmax;
+  background: repeating-conic-gradient(var(--square-b) 0 25%, var(--square-a) 0 50%) 0 0 / 27vmax 27vmax;
+  transform: rotate(-17deg);
+}
+
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(62vmax 46vmax at 88% -6%, var(--sun), transparent 72%),
+    radial-gradient(48vmax 40vmax at -8% 104%, color-mix(in oklch, var(--sun) 62%, transparent), transparent 74%);
+}
+
+/* ---------- Letra ---------- */
+
+h1, h2, h3, p { margin: 0; }
+
+h1 {
+  font-size: clamp(1.9rem, 1.3rem + 2.3vw, 3rem);
+  font-weight: 780;
+  line-height: 1.04;
+  letter-spacing: -0.034em;
+  text-wrap: balance;
+}
+
+h2 { font-size: 1.45rem; font-weight: 740; line-height: 1.15; letter-spacing: -0.022em; text-wrap: balance; }
+h3 { font-size: 1.05rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+strong { font-weight: 680; }
+.lead { max-width: 58ch; font-size: 1.1rem; line-height: 1.5; text-wrap: pretty; }
+.muted { color: var(--muted); }
+.small { font-size: 0.9rem; line-height: 1.45; }
+.inline { display: inline; }
+.spacer { flex: 1; }
+.ellipsis { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+a { color: var(--glow); text-decoration-color: color-mix(in oklch, currentColor 45%, transparent); text-underline-offset: 0.2em; }
+a:hover { text-decoration-color: currentColor; }
+
+::selection { background: var(--glow-soft); }
+
+:focus-visible { outline: 2.5px solid var(--glow); outline-offset: 3px; }
+:focus:not(:focus-visible) { outline: none; }
+
+.ico { display: inline-flex; flex: none; width: 1.2em; height: 1.2em; }
+
+.ico svg, .nav svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+h1 .ico { margin-right: 0.3em; vertical-align: -0.12em; width: 0.9em; height: 0.9em; }
+
+kbd {
+  display: inline-block;
+  min-width: 1.9em;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--fill-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  :root { --bar: 12px; }
+}

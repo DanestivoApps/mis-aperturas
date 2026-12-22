@@ -67,8 +67,15 @@ enseña qué pasa si juegas la tuya.
 - **Biblioteca, Partidas, Progreso y Ajustes.** En el móvil, la navegación es una barra fija abajo y las
   pantallas de tablero ocupan toda la pantalla.
 
-El azul es para lo que puedes pulsar; el verde y el rojo, solo para acierto y fallo. Tema claro, oscuro o
-automático. Tipografía Archivo, incluida en la app (funciona sin conexión).
+### Diseño: cristal líquido
+Los tableros son lo único sólido; todo lo demás son piezas de vidrio que flotan encima. En Chrome, Edge y
+Android el borde de cada pieza **refracta de verdad** lo que tiene detrás: `src/glass.js` calcula para cada
+tamaño cuánto se desvía la luz (ley de Snell) y lo aplica con un filtro SVG en `backdrop-filter`. Safari y
+Firefox no permiten filtros SVG ahí, así que muestran el cristal esmerilado con sus brillos, sin refracción.
+Si la pantalla va a tirones, se aligera solo (también se puede elegir en Ajustes).
+
+Cuatro fondos (Laguna, Nogal, Ciruela y Grafito), cada uno en claro y oscuro. El verde y el rojo se reservan
+para acierto y fallo. Tipografía SN Pro, incluida en la app (funciona sin conexión).
 
 ### Tus partidas, tu plan y tus trampas
 - **Tus partidas de Chess.com en el inicio**: con tu usuario, la app analiza sola tus últimas 60 partidas cada
@@ -203,8 +210,8 @@ progreso por repertorio (nuevas / aprendiendo / consolidadas) y las posiciones q
 
 ### Ajustes
 Objetivo diario, velocidad del rival, saltar las jugadas que ya
-sabes, sonidos, vibración, tema claro u oscuro (o automático), colores del tablero, coordenadas,
-evaluación y token de Lichess.
+sabes, sonidos, vibración, tema claro u oscuro (o automático), fondo, efecto cristal, colores del tablero,
+coordenadas, evaluación y token de Lichess.
 
 ### Datos
 Todo vive en el `localStorage` del navegador. En Ajustes puedes descargar o restaurar
@@ -236,7 +243,9 @@ La evaluación y la importación de estudios públicos funcionan sin token.
 | `src/srs.js` | Repetición espaciada (variante de SM-2) |
 | `src/session.js` | Qué línea toca repasar, posiciones débiles y de la contrarreloj |
 | `src/feedback.js` | Al responder: historial, objetivo diario y vibración |
-| `src/theme.js` | Tema claro, oscuro o automático |
+| `src/theme.js` | Tema claro, oscuro o automático, y los fondos |
+| `src/glass.js` | Cristal líquido: mapas de refracción y filtros |
+| `src/styles/` | Estilos: base (colores y letra), cristal (piezas) y pantallas |
 | `src/games.js` | Comparar partidas con el repertorio |
 | `src/review.js` | Revisión del repertorio con la evaluación de Lichess |
 | `src/chesscom.js` | Descarga de partidas de Chess.com |

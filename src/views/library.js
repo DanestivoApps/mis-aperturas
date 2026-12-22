@@ -78,7 +78,7 @@ export function renderLibrary(root, { q = null } = {}) {
         h('p', { class: 'muted' },
           'Elige una con blancas y otra contra cada salida con negras. Cada curso empieza por lo esencial.'),
       ),
-      h('div', { class: 'library-tools' },
+      h('div', { class: 'library-tools glass' },
         h('div', { class: 'segmented filter' }, filterBtns),
         h('input', {
           type: 'search',
@@ -129,16 +129,13 @@ export function renderLibrary(root, { q = null } = {}) {
     const owned = ownedFrom(course.id);
     const stats = owned ? repStats(owned) : null;
     const pct = stats?.total ? Math.round((stats.learned / stats.total) * 100) : 0;
-    return h('a', { class: `course-tile ${owned ? 'owned' : ''}`, href: `#/apertura/${owned?.id ?? course.id}` },
+    return h('a', { class: 'tile', href: `#/apertura/${owned?.id ?? course.id}` },
       miniBoard(courseFen(course), course.color),
-      h('strong', null, course.name),
-      h('span', { class: 'muted small' }, `Contra ${course.against}`),
-      h('span', { class: 'course-line' }, course.tagline),
-      owned
-        ? h('span', { class: 'course-owned' },
-            h('span', { class: 'progress', role: 'img', 'aria-label': `${pct}% aprendido` }, h('span', { style: `width:${pct}%` })),
-            h('span', { class: 'small' }, `${pct}% aprendido`))
-        : null,
+      h('span', { class: 'tile-label glass' },
+        h('strong', null, course.name),
+        h('span', { class: `small ${owned ? 'due' : 'muted'}` }, !owned ? `Contra ${course.against}` : pct ? `${pct}% aprendido` : 'Añadida, sin empezar'),
+        pct ? h('span', { class: 'progress', 'aria-hidden': 'true' }, h('span', { style: `width:${pct}%` })) : null),
+      h('span', { class: 'tile-note' }, course.tagline),
     );
   }
 

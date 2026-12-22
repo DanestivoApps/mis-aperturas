@@ -56,13 +56,13 @@ export function renderStats(root) {
         tile('sparkle', 'Jugadas aprendidas', `${learned} / ${totalPositions}`, 'Posiciones tuyas al día'),
       ),
 
-      h('div', { class: 'card chart-card' },
+      h('div', { class: 'card chart-card glass' },
         h('h3', null, 'Respuestas por día · últimos 30 días'),
         answered ? activityEl : h('p', { class: 'muted' }, 'Aún no hay respuestas. Entrena un poco y aquí verás tu progreso.'),
         answered ? dataTable(['Día', 'Aciertos', 'Fallos'], days.filter((d) => d.total).map((d) => [fmtDay.format(d.date), d.ok, d.bad])) : null,
       ),
 
-      h('div', { class: 'card chart-card' },
+      h('div', { class: 'card chart-card glass' },
         h('h3', null, 'Repasos previstos · próximos 14 días'),
         forecast.some((d) => d.value) ? forecastEl : h('p', { class: 'muted' }, 'Cuando aprendas jugadas, aquí verás cuántas te tocará repasar cada día.'),
         forecast.some((d) => d.value) ? dataTable(['Día', 'Repasos'], forecast.map((d, i) => [i ? fmtWeekday.format(d.date) : 'Hoy', d.value])) : null,
@@ -98,9 +98,9 @@ function pct(part, total) {
 }
 
 function tile(iconName, label, value, sub) {
-  return h('div', { class: 'tile' },
-    h('span', { class: 'tile-label' }, icon(iconName), label),
-    h('span', { class: 'tile-value' }, value),
+  return h('div', { class: 'stat glass' },
+    h('span', { class: 'stat-label' }, icon(iconName), label),
+    h('span', { class: 'stat-value' }, value),
     h('span', { class: 'muted small' }, sub),
   );
 }
@@ -116,7 +116,7 @@ function dataTable(head, rows) {
 }
 
 function repTable(reps) {
-  return h('div', { class: 'card' },
+  return h('div', { class: 'card glass' },
     h('h3', null, 'Por repertorio'),
     h('div', { class: 'table-scroll' },
       h('table', { class: 'data-table' },
@@ -153,7 +153,7 @@ function weakList(reps) {
     }
   }
   items.sort((a, b) => b.card.lapses - a.card.lapses);
-  return h('div', { class: 'card' },
+  return h('div', { class: 'card glass' },
     h('h3', null, 'Posiciones que más fallas'),
     items.length
       ? h('ul', { class: 'weak-list' },

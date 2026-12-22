@@ -162,14 +162,14 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     ),
   );
   const lineCard = h('div', { class: 'card' }, h('div', { class: 'card-row' }, h('h3', null, 'Línea'), dots), openingEl, moveText);
-  const panel = h('div', { class: 'panel' },
+  const panel = h('div', { class: 'panel glass' },
     feedback,
     comment,
     lineCard,
     actions,
     summary,
     ideasCard(),
-    h('button', { type: 'button', class: 'link-btn keys-hint', onClick: showShortcuts }, '⌨ Atajos de teclado (?)'),
+    h('button', { type: 'button', class: 'link-btn keys-hint', onClick: showShortcuts }, 'Atajos de teclado (?)'),
   );
 
   // La idea y los planes de la apertura, para leerlos mientras entrenas.
@@ -201,22 +201,22 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
   let viewPly = null; // jugada que estás mirando (null = la posición actual)
   let liveShapes = []; // flechas de la posición actual, para recuperarlas al volver
   const navBtns = {
-    first: h('button', { class: 'icon-btn', title: 'Principio de la línea (Inicio)', onClick: () => view(0) }, '⏮'),
-    back: h('button', { class: 'icon-btn', title: 'Jugada anterior (←)', onClick: () => step(-1) }, '◀'),
-    forward: h('button', { class: 'icon-btn', title: 'Jugada siguiente (→)', onClick: () => step(1) }, '▶'),
-    last: h('button', { class: 'icon-btn', title: 'Posición actual (Fin)', onClick: () => view(null) }, '⏭'),
+    first: h('button', { class: 'icon-btn', title: 'Principio de la línea (Inicio)', onClick: () => view(0) }, icon('first')),
+    back: h('button', { class: 'icon-btn', title: 'Jugada anterior (←)', onClick: () => step(-1) }, icon('back')),
+    forward: h('button', { class: 'icon-btn', title: 'Jugada siguiente (→)', onClick: () => step(1) }, icon('forward')),
+    last: h('button', { class: 'icon-btn', title: 'Posición actual (Fin)', onClick: () => view(null) }, icon('last')),
   };
   const navNote = h('p', { class: 'muted small nav-note', hidden: true },
-    'Estás viendo una jugada anterior. Pulsa ⏭ para volver a la posición actual.');
+    'Estás viendo una jugada anterior. Pulsa la última flecha (o Fin) para volver a la posición actual.');
 
   root.append(h('section', { class: 'layout with-head' },
     head,
     h('div', { class: 'board-col' },
-      boardEl,
-      h('div', { class: 'board-controls' },
+      h('div', { class: 'tray glass' }, boardEl),
+      h('div', { class: 'board-controls glass' },
         navBtns.back,
         navBtns.forward,
-        h('button', { class: 'icon-btn', title: 'Girar el tablero (F)', onClick: () => board.toggleOrientation() }, '⟲'),
+        h('button', { class: 'icon-btn', title: 'Girar el tablero (F)', onClick: () => board.toggleOrientation() }, icon('flip')),
         movesBtn,
         h('button', {
           type: 'button',
@@ -264,8 +264,8 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     }
     fill(counters,
       progress,
-      h('span', { class: 'chip ok' }, `✓ ${session.correct}`),
-      h('span', { class: 'chip bad' }, `✗ ${session.wrong}`),
+      h('span', { class: 'chip ok' }, icon('check'), String(session.correct)),
+      h('span', { class: 'chip bad' }, icon('x'), String(session.wrong)),
     );
   }
 
@@ -466,7 +466,7 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
   }
 
   function showComment(move) {
-    fill(comment, move.comment ? h('p', null, '💬 ', move.comment) : null);
+    fill(comment, move.comment ? h('p', null, move.comment) : null);
   }
 
   function awaitUser(step) {
@@ -485,7 +485,7 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
       const label = stepLabel(rep, step, true, san);
       say(cur.assist ? `Juega ${label} (flecha verde).` : `Jugada nueva: memoriza ${label} y juégala.`, 'info');
       // La explicación se muestra antes de jugarla, para aprender la idea y no solo la jugada.
-      if (step.move.comment) comment.append(h('p', { class: 'learn' }, '💡 ', step.move.comment));
+      if (step.move.comment) comment.append(h('p', { class: 'learn' }, step.move.comment));
     } else if (showMoves) {
       showCurrentMove(step);
     } else if (traps && cur.idx === cur.start + 1) {
@@ -504,7 +504,7 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     setShapes([arrow(step.move.uci, 'green')]);
     say(`Juega ${stepLabel(rep, step, true, san)} (flecha verde).`, 'info');
     if (step.move.comment && !comment.querySelector('.learn')) {
-      comment.append(h('p', { class: 'learn' }, '💡 ', step.move.comment));
+      comment.append(h('p', { class: 'learn' }, step.move.comment));
     }
   }
 
@@ -747,7 +747,7 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     else if (!session.lines && session.skipped.size) text = 'Has saltado todas las líneas pendientes.';
     else if (!session.lines) {
       text = modo === 'errores'
-        ? 'No tienes errores pendientes en este repertorio. 🎉'
+        ? 'No tienes errores pendientes en este repertorio.'
         : srs ? 'No tienes nada que repasar por ahora.' : 'No quedan líneas.';
     } else {
       text = `Sesión terminada: ${session.lines} ${session.lines === 1 ? 'línea' : 'líneas'}, ${pct}% de aciertos.`;
@@ -795,7 +795,7 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     const what = previewAll || traps ? `${traps ? 'Trampas' : 'Práctica'} terminada: ${session.lines} ${session.lines === 1 ? 'ejercicio' : 'ejercicios'}` : 'Prueba terminada';
     say(session.wrong
       ? `${what}, con ${session.wrong} ${session.wrong === 1 ? 'fallo' : 'fallos'}.`
-      : `${what} sin fallos. 🎉`, 'ok');
+      : `${what} sin fallos.`, 'ok');
     const owned = ownedFrom(previewCourse.id);
     const stats = levelStats(previewCourse);
     fill(comment, h('p', { class: 'muted' },

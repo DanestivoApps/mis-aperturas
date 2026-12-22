@@ -37,6 +37,17 @@ describe('datos de versiones anteriores', () => {
     store = await import('../src/store.js');
     expect(store.getSettings().skipKnown).toBe(false);
   });
+
+  it('el tablero marrón de siempre pasa a seguir el fondo; los elegidos a mano se respetan', async () => {
+    const load = async (version, boardTheme) => {
+      localStorage.setItem('mis-aperturas.v1', JSON.stringify(old({ boardTheme, version })));
+      vi.resetModules();
+      return (await import('../src/store.js')).getSettings();
+    };
+    expect(await load(2, 'brown')).toMatchObject({ boardTheme: 'scene', scene: 'laguna', glass: 'auto' });
+    expect((await load(2, 'green')).boardTheme).toBe('green');
+    expect((await load(3, 'brown')).boardTheme).toBe('brown'); // elegido después del cambio
+  });
 });
 
 describe('historial y racha', () => {

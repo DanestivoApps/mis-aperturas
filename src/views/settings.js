@@ -1,8 +1,9 @@
 // Ajustes: entrenamiento, apariencia, sincronización, copias de seguridad y Lichess.
 import { h, fill, toast, download, openDialog } from '../dom.js';
 import { getSettings, updateSettings, DEFAULT_SETTINGS, exportBackup, importBackup, getData } from '../store.js';
-import { BOARD_THEMES, applyBoardTheme, createBoard } from '../board.js';
-import { THEMES, applyTheme } from '../theme.js';
+import { BOARD_THEMES, applyBoardTheme, boardColors, createBoard } from '../board.js';
+import { THEMES, SCENES, GLASS, applyTheme } from '../theme.js';
+import { setGlass, canRefract } from '../glass.js';
 import { play } from '../sound.js';
 import { TOKEN_URL } from '../lichess.js';
 import { syncNow, syncError, TOKEN_URL as SYNC_TOKEN_URL } from '../sync.js';
@@ -45,6 +46,21 @@ export function renderSettings(root) {
     return h('div', { class: 'segmented' }, buttons);
   };
 
+  // Una muestra con su nombre; al pulsarla queda marcada solo ella dentro de su grupo.
+  const swatch = (name, on, sample, onPick) =>
+    h('button', {
+      type: 'button',
+      class: `swatch ${on ? 'on' : ''}`,
+      'aria-pressed': String(on),
+      onClick: (e) => {
+        for (const b of e.currentTarget.parentElement.children) {
+          b.classList.toggle('on', b === e.currentTarget);
+          b.setAttribute('aria-pressed', String(b === e.currentTarget));
+        }
+        onPick();
+      },
+    }, sample, name);
+
   const tokenInput = h('input', {
     type: 'password',
     autocomplete: 'off',
@@ -62,7 +78,7 @@ export function renderSettings(root) {
     h('section', { class: 'page narrow' },
       h('div', { class: 'page-head' }, h('h1', null, 'Ajustes')),
 
-      h('div', { class: 'card settings-card' },
+      h('div', { class: 'card settings-card glass' },
         h('h3', null, 'Entrenamiento'),
         h('label', { class: 'field' },
           h('span', null, 'Objetivo diario (jugadas respondidas; 0 = sin objetivo)'),
@@ -89,16 +105,34 @@ export function renderSettings(root) {
         toggle('vibrate', 'Vibrar al fallar', 'En los móviles que lo permiten (Android).', (on) => on && navigator.vibrate?.(120)),
       ),
 
-      h('div', { class: 'card settings-card' },
+      h('div', { class: 'card settings-card glass' },
         h('h3', null, 'Apariencia'),
         h('div', { class: 'field' },
           h('span', null, 'Tema'),
           segmented(THEMES, s.theme, (v) => {
             updateSettings({ theme: v });
-            applyTheme(v);
+            applyTheme();
           }),
         ),
-        h('p', { class: 'muted small' }, 'En automático, la app se pone clara u oscura según tu sistema.'),
+        h('div', { class: 'field' },
+          h('span', null, 'Fondo'),
+          h('div', { class: 'swatches' }, Object.entries(SCENES).map(([id, scene]) =>
+            swatch(scene.name, id === s.scene, h('span', { class: 'swatch-scene', 'data-scene': id }), () => {
+              updateSettings({ scene: id });
+              applyTheme();
+              applyBoardTheme();
+            }))),
+        ),
+        h('div', { class: 'field' },
+          h('span', null, 'Efecto cristal'),
+          segmented(GLASS, s.glass, (v) => {
+            updateSettings({ glass: v });
+            setGlass(v);
+          }),
+          h('span', { class: 'muted small' }, canRefract()
+            ? 'Completo dobla la luz en los bordes, como el vidrio de verdad. En automático se aligera solo si la pantalla va a tirones.'
+            : 'Tu navegador no sabe doblar la luz en los bordes: aquí el cristal se ve esmerilado. En Chrome y Edge se ve entero.'),
+        ),
         h('div', { class: 'field' },
           h('span', null, 'Cómo se escriben las jugadas'),
           segmented(
@@ -112,21 +146,15 @@ export function renderSettings(root) {
         ),
         h('p', { class: 'muted small' },
           'Los PGN que importas o exportas siempre usan la inglesa, que es la que entienden Lichess y Chess.com.'),
-        h('div', { class: 'field' }, h('span', null, 'Colores del tablero')),
-        h('div', { class: 'theme-swatches' },
-          Object.entries(BOARD_THEMES).map(([id, theme]) =>
-            h('button', {
-              type: 'button',
-              class: `swatch ${s.boardTheme === id ? 'on' : ''}`,
-              title: theme.name,
-              style: `--light:${theme.light};--dark:${theme.dark}`,
-              onClick: (e) => {
-                updateSettings({ boardTheme: id });
-                applyBoardTheme(id);
-                document.querySelectorAll('.swatch').forEach((b) => b.classList.toggle('on', b === e.currentTarget));
-              },
-            }, h('span', { class: 'swatch-board' }), theme.name),
-          ),
+        h('div', { class: 'field' },
+          h('span', null, 'Colores del tablero'),
+          h('div', { class: 'swatches' }, Object.entries(BOARD_THEMES).map(([id, theme]) => {
+            const { light, dark } = boardColors(id);
+            return swatch(theme.name, id === s.boardTheme, h('span', { class: 'swatch-board', style: `--light:${light};--dark:${dark}` }), () => {
+              updateSettings({ boardTheme: id });
+              applyBoardTheme(id);
+            });
+          })),
         ),
         previewEl,
         toggle('coordinates', 'Mostrar coordenadas', null, (on) => {
@@ -137,7 +165,7 @@ export function renderSettings(root) {
 
       syncCard(),
 
-      h('div', { class: 'card settings-card' },
+      h('div', { class: 'card settings-card glass' },
         h('h3', null, 'Copia de seguridad'),
         h('p', { class: 'small' },
           'Tus repertorios y tu progreso se guardan en este navegador. Descarga una copia de vez en cuando para no perderlos (no incluye tus tokens).'),
@@ -150,7 +178,7 @@ export function renderSettings(root) {
         ),
       ),
 
-      h('div', { class: 'card settings-card' },
+      h('div', { class: 'card settings-card glass' },
         h('h3', null, 'Lichess'),
         toggle('showEval', 'Mostrar la evaluación de Lichess en el editor', 'Usa la evaluación en la nube (no hace falta token).'),
         h('label', { class: 'field' },
@@ -180,6 +208,7 @@ export function renderSettings(root) {
             updateSettings({ ...DEFAULT_SETTINGS, ...Object.fromEntries(keep.map((k) => [k, getSettings()[k]])) });
             applyBoardTheme();
             applyTheme();
+            setGlass(getSettings().glass);
             window.dispatchEvent(new HashChangeEvent('hashchange'));
           },
         }, 'Restablecer ajustes'),
@@ -220,7 +249,7 @@ export function renderSettings(root) {
 
   // Sincronización entre dispositivos con un gist privado de GitHub.
   function syncCard() {
-    const card = h('div', { class: 'card settings-card' });
+    const card = h('div', { class: 'card settings-card glass' });
     const status = h('p', { class: 'muted small', 'aria-live': 'polite' });
 
     const run = async (button) => {
@@ -273,7 +302,7 @@ export function renderSettings(root) {
       fill(card,
         h('h3', null, 'Sincronizar entre dispositivos'),
         h('p', { class: 'small' },
-          '✓ Conectado. Se sincroniza solo al abrir la app, al volver a ella y unos segundos después de cada cambio.'),
+          'Conectado. Se sincroniza solo al abrir la app, al volver a ella y unos segundos después de cada cambio.'),
         last ? h('p', { class: 'muted small' }, `Última sincronización: ${new Date(last).toLocaleString('es')}`) : null,
         error ? h('p', { class: 'notice warn' }, error) : null,
         h('div', { class: 'actions' },

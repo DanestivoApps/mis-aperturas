@@ -98,8 +98,8 @@ export function renderDrill(root, { id, nivel = null }) {
           ` · ${positions.length} posiciones`),
         h('div', { class: 'drill-top' }, clockEl, scoreEl),
       ),
-      h('div', { class: 'board-col' }, boardEl),
-      h('div', { class: 'panel' },
+      h('div', { class: 'board-col' }, h('div', { class: 'tray glass' }, boardEl)),
+      h('div', { class: 'panel glass' },
         feedback,
         h('div', { class: 'card' }, h('h3', null, 'Cómo se llega aquí'), contextEl),
         controls,
@@ -127,8 +127,8 @@ export function renderDrill(root, { id, nivel = null }) {
 
   function renderScore() {
     fill(scoreEl,
-      h('span', { class: 'chip ok' }, `✓ ${score}`),
-      h('span', { class: 'chip bad' }, `✗ ${misses}`),
+      h('span', { class: 'chip ok' }, icon('check'), String(score)),
+      h('span', { class: 'chip bad' }, icon('x'), String(misses)),
       h('span', { class: 'chip', title: 'Tu mejor marca con esta duración' }, icon('trophy'), String(record())),
     );
   }
@@ -244,7 +244,7 @@ export function renderDrill(root, { id, nivel = null }) {
     }
     play('done');
     say(score > prev && prev
-      ? `¡Tiempo! Nuevo récord: ${score} aciertos (antes ${prev}). 🏆`
+      ? `¡Tiempo! Nuevo récord: ${score} aciertos (antes ${prev}).`
       : `¡Tiempo! ${score} ${score === 1 ? 'acierto' : 'aciertos'} y ${misses} ${misses === 1 ? 'fallo' : 'fallos'}.`,
     'ok');
     renderScore();

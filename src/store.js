@@ -7,7 +7,7 @@ export const DEFAULT_SETTINGS = {
   opponentDelay: 450,
   sound: true,
   coordinates: true,
-  boardTheme: 'brown',
+  boardTheme: 'scene', // 'scene' = a juego con el fondo
   skipKnown: true, // en el repaso, juega solas tus jugadas que no tocan
   // «Ver jugada» (flecha de la jugada que toca) al empezar: al entrenar, no; al practicar, sí.
   showMovesTrain: false,
@@ -15,6 +15,8 @@ export const DEFAULT_SETTINGS = {
   vibrate: true, // vibra al fallar (en los móviles que lo permiten)
   dailyGoal: 20, // jugadas respondidas al día (0 = sin objetivo)
   theme: 'auto', // 'auto' (como el sistema), 'light' o 'dark'
+  scene: 'laguna', // fondo de la app
+  glass: 'auto', // 'auto', 'completo' (refracción) o 'ligero'
   drillDuration: 180, // segundos de la contrarreloj
   showEval: true,
   lichessToken: '',
@@ -30,7 +32,7 @@ export const DEFAULT_SETTINGS = {
   syncGistId: '',
   lastSync: 0,
   deviceId: '',
-  version: 2,
+  version: 3,
 };
 
 const newId = () =>
@@ -58,7 +60,11 @@ function normalize(parsed) {
     deleted: parsed.deleted ?? {},
   };
   // Versión 2: las jugadas nuevas se aprenden en lecciones y el repaso va directo a lo que toca.
-  if (parsed.settings && parsed.settings.version !== 2) Object.assign(data.settings, { version: 2, skipKnown: true });
+  const from = parsed.settings ? parsed.settings.version ?? 1 : DEFAULT_SETTINGS.version;
+  if (from < 2) data.settings.skipKnown = true;
+  // Versión 3: diseño de vidrio. Quien tenía el tablero de siempre pasa al que va a juego con el fondo.
+  if (from < 3 && data.settings.boardTheme === 'brown') data.settings.boardTheme = 'scene';
+  data.settings.version = DEFAULT_SETTINGS.version;
   delete data.settings.newPerSession;
   if (!data.settings.deviceId) data.settings.deviceId = newId();
   return data;

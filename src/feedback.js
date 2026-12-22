@@ -6,7 +6,7 @@ import { getSettings, recordAnswer } from './store.js';
 export function noteAnswer(ok) {
   const count = recordAnswer(ok);
   const goal = getSettings().dailyGoal;
-  if (goal && count === goal) toast(`🎯 ¡Objetivo de hoy cumplido: ${count} jugadas!`, 'ok');
+  if (goal && count === goal) toast(`¡Objetivo de hoy cumplido: ${count} jugadas!`, 'ok');
 }
 
 // Vibración corta al fallar (solo en los móviles que lo permiten).
