@@ -37,7 +37,7 @@ export function applyBoardTheme(id = getSettings().boardTheme) {
 }
 
 export function createBoard(el, config) {
-  return Chessground(el, {
+  const board = Chessground(el, {
     coordinates: getSettings().coordinates,
     animation: { enabled: true, duration: 200 },
     highlight: { lastMove: true, check: true },
@@ -47,6 +47,11 @@ export function createBoard(el, config) {
     trustAllEvents: import.meta.env.DEV,
     ...config,
   });
+  // Chessground recuerda dónde está el tablero y solo lo vuelve a medir al hacer scroll o cambiar de tamaño.
+  // Si algo de encima cambia de alto, los toques caerían en otra casilla: se mide otra vez en cada toque.
+  const measure = () => board.state.dom.bounds.clear();
+  for (const type of ['mousedown', 'touchstart']) el.addEventListener(type, measure, { capture: true, passive: true });
+  return board;
 }
 
 export function arrow(uci, brush) {

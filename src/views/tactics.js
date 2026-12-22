@@ -6,8 +6,11 @@ import { getSettings, updateSettings } from '../store.js';
 import { createBoard } from '../board.js';
 import { colorToMove, destsFor, squaresOf, tryMove, moveFromUci, uciOf } from '../chess-utils.js';
 import { getCourse } from '../library.js';
+import { ownedFrom } from '../courses.js';
 import { playMove, play } from '../sound.js';
 import { san } from '../notation.js';
+import { icon } from '../icons.js';
+import { noteToday, nextStep, loadToday, PUZZLES_PER_DAY, STEP_NAMES } from '../today.js';
 import counts from '../data/puzzle-counts.json';
 
 const KEY = 'mis-aperturas.tacticas';
@@ -63,8 +66,9 @@ export function updateRating(rating, puzzleRating, solved) {
   return Math.round(Math.max(400, Math.min(3000, rating + 32 * ((solved ? 1 : 0) - expected))));
 }
 
-export function renderTactics(root, { id }) {
+export function renderTactics(root, { id, hoy = false }) {
   const course = getCourse(id);
+  const owned = ownedFrom(id);
   const state = loadState();
   let rating = getSettings().tacticsRating ?? 1200;
   let puzzles = [];
@@ -76,13 +80,16 @@ export function renderTactics(root, { id }) {
   const info = h('div', { class: 'card tactic-info' });
   const ratingEl = h('span', { class: 'chip' });
   const progressEl = h('p', { class: 'muted small' });
-  const hintBtn = h('button', { class: 'btn', onClick: hint }, '💡 Pista');
+  const goalEl = h('div', { class: 'tactic-goal' });
+  const hintBtn = h('button', { class: 'btn', onClick: hint }, icon('bulb'), 'Pista');
   const solutionBtn = h('button', { class: 'btn', onClick: showSolution }, 'Ver solución');
-  const nextBtn = h('button', { class: 'btn primary', onClick: next }, 'Siguiente →');
+  const nextBtn = h('button', { class: 'btn', onClick: next }, 'Saltar');
 
   root.append(h('section', { class: 'layout with-head' },
     h('div', { class: 'panel-head' },
-      h('div', { class: 'head-links' }, h('a', { href: '#', class: 'back', onClick: (e) => { e.preventDefault(); window.history.back(); } }, '← Volver')),
+      h('div', { class: 'head-links' }, hoy
+        ? h('a', { href: '#/', class: 'back' }, '← Hoy')
+        : h('a', { href: `#/apertura/${owned?.id ?? id}`, class: 'back' }, `← ${course?.name ?? 'Volver'}`)),
       h('h1', null, `Tácticas · ${course?.name ?? 'curso'}`),
       h('p', { class: 'muted small' }, 'Problemas de partidas reales jugadas con esta apertura (base de datos de Lichess). Encuentra la mejor jugada.'),
     ),
@@ -90,6 +97,7 @@ export function renderTactics(root, { id }) {
     h('div', { class: 'panel' },
       status,
       h('div', { class: 'actions' }, hintBtn, solutionBtn, nextBtn),
+      goalEl,
       info,
       h('div', { class: 'card' }, h('div', { class: 'card-row' }, h('h3', null, 'Tu nivel en tácticas'), ratingEl), progressEl),
     ),
@@ -141,6 +149,9 @@ export function renderTactics(root, { id }) {
     sync();
     renderSide();
     hintBtn.disabled = solutionBtn.disabled = false;
+    fill(nextBtn, 'Saltar');
+    nextBtn.classList.remove('primary');
+    drawGoal();
     say('Mira la jugada del rival…');
     timer = setTimeout(() => {
       opponentMove();
@@ -196,6 +207,26 @@ export function renderTactics(root, { id }) {
     hintBtn.disabled = solutionBtn.disabled = true;
     sync();
     renderSide();
+    closePuzzle();
+  }
+
+  // Al terminar un problema (también si has mirado la solución): el botón pasa a «Siguiente»
+  // y, en la sesión de hoy, se cuenta.
+  function closePuzzle() {
+    const doneToday = noteToday('puzzles').puzzles;
+    const last = hoy && doneToday >= PUZZLES_PER_DAY;
+    fill(nextBtn, last ? 'Otro más' : 'Siguiente');
+    nextBtn.classList.toggle('primary', !last);
+    if (last) {
+      const step = nextStep();
+      fill(goalEl, h('p', null, 'Las tácticas de hoy están hechas.'),
+        h('a', { class: 'btn primary', href: step?.href ?? '#/' }, step ? `Siguiente: ${STEP_NAMES[step.id].toLowerCase()}` : 'Terminar la sesión', icon('arrow')));
+    } else drawGoal();
+  }
+
+  // En la sesión de hoy: cuántos problemas llevas.
+  function drawGoal() {
+    fill(goalEl, hoy ? h('p', { class: 'muted small' }, `Sesión de hoy: ${Math.min(loadToday().puzzles, PUZZLES_PER_DAY)} de ${PUZZLES_PER_DAY}`) : null);
   }
 
   function finishRating(ok) {
@@ -232,6 +263,7 @@ export function renderTactics(root, { id }) {
         say('Esta era la solución. Volverá a salir más adelante para que la repases.', 'warn');
         sync();
         renderSide();
+        closePuzzle();
         return;
       }
       opponentMove();
@@ -246,6 +278,7 @@ export function renderTactics(root, { id }) {
     if (p) load(p);
   }
 
+  drawGoal();
   if (!course || !puzzleCount(id)) {
     say('Este curso aún no tiene problemas de táctica.', 'warn');
     hintBtn.disabled = solutionBtn.disabled = nextBtn.disabled = true;

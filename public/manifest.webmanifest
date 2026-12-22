@@ -1,13 +1,13 @@
 {
   "name": "Mis Aperturas",
   "short_name": "Aperturas",
-  "description": "Entrena tu repertorio de aperturas de ajedrez con repetición espaciada.",
+  "description": "Aprende tus aperturas de ajedrez en lecciones cortas, con el porqué de cada jugada.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#1d1b19",
-  "theme_color": "#262421",
+  "background_color": "#0f141c",
+  "theme_color": "#171e29",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

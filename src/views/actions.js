@@ -78,14 +78,14 @@ function courseButtons(courses, onChange) {
   return h('ul', { class: 'action-courses' }, courses.map((c) => {
     const owned = ownedFrom(c.id);
     return h('li', null,
-      h('a', { href: `#/biblioteca?q=${encodeURIComponent(c.name)}` }, c.name),
+      h('a', { href: `#/apertura/${c.id}` }, c.name),
       owned
-        ? h('a', { class: 'btn small', href: `#/entrenar/${owned.id}` }, 'Ya lo tienes · Entrenar')
+        ? h('a', { class: 'btn small', href: `#/apertura/${owned.id}` }, 'Ya lo tienes: ver lecciones')
         : h('button', {
             class: 'btn small primary',
             onClick: () => {
               const rep = addCourse(c, 0);
-              toast(`«${c.name}» añadido (${LEVELS[0].name})`, 'ok', { label: 'Entrenar', onClick: () => (location.hash = `#/entrenar/${rep.id}`) });
+              toast(`«${c.name}» añadido (${LEVELS[0].name})`, 'ok', { label: 'Ver lecciones', onClick: () => (location.hash = `#/apertura/${rep.id}`) });
               onChange();
             },
           }, '+ Añadir'),

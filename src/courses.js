@@ -1,7 +1,7 @@
 // Añadir cursos de la biblioteca a tu colección, ampliarlos y actualizarlos.
 import { getData, addRepertoire, save } from './store.js';
 import { Chess } from 'chess.js';
-import { newRepertoire, importPgn, allLines, trainableKeys, deleteMove, resetKeys, addMove } from './repertoire.js';
+import { newRepertoire, importPgn, allLines, trainableKeys, deleteMove, addMove } from './repertoire.js';
 import { getCourse, coursePgn, levelPgn, COURSES } from './library.js';
 import { moveFromUci } from './chess-utils.js';
 
@@ -225,23 +225,4 @@ export function levelKeys(course, level) {
 // Jugadas ("posición|uci") que forman un nivel: sirven para entrenar solo ese nivel.
 export function levelEdges(course, level) {
   return levelData(course, level).edges;
-}
-
-// Cuánto llevas aprendido de un nivel en tu repertorio.
-export function levelProgress(rep, level, now = Date.now()) {
-  const course = getCourse(rep.source?.course);
-  if (!course) return { total: 0, learned: 0, pct: 0 };
-  const mine = new Set(trainableKeys(rep));
-  const keys = [...levelData(course, level).keys].filter((k) => mine.has(k));
-  const learned = keys.filter((k) => rep.cards[k] && rep.cards[k].due > now).length;
-  return { total: keys.length, learned, pct: keys.length ? Math.round((learned / keys.length) * 100) : 0 };
-}
-
-// Vuelve a aprender un nivel desde cero: sus jugadas vuelven a ser nuevas.
-export function relearnLevel(rep, level) {
-  const course = getCourse(rep.source?.course);
-  if (!course) return 0;
-  const count = resetKeys(rep, levelData(course, level).keys);
-  save(rep);
-  return count;
 }

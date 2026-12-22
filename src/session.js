@@ -84,6 +84,17 @@ export function uniqueLines(lines) {
   });
 }
 
+// Para el repaso: cada línea, cortada antes de tu primera jugada sin aprender (y acabada en jugada tuya).
+export function learnedPart(rep, lines) {
+  const cut = lines.map((line) => {
+    const unknown = line.findIndex((s) => isUserTurn(rep, s.from) && !rep.cards[s.from]);
+    let end = unknown < 0 ? line.length : unknown;
+    while (end && !isUserTurn(rep, line[end - 1].from)) end--;
+    return line.slice(0, end);
+  });
+  return uniqueLines(cut.filter((line) => line.length));
+}
+
 // Para la contrarreloj: cada posición en la que te toca mover, con el camino más corto que lleva a ella.
 export function drillPositions(rep, lines) {
   const best = new Map();

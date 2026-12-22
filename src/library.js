@@ -63,7 +63,7 @@ export const COURSES = [
     id: 'londres',
     name: 'Sistema Londres',
     color: 'white',
-    against: '1.d4',
+    against: 'cualquier defensa',
     tagline: 'Una estructura contra todo: fácil de aprender y con planes de ataque.',
     intro:
       'Juegas 1.d4 y 2.Af4 y construyes casi siempre la misma estructura: e3, c3, Cf3, Cbd2 y Ad3. Es un sistema: aprendes planes en lugar de memorizar teoría. Contra ...c5 y ...Db6 respondes con Db3; contra ...Ad6 conservas el alfil con Ag3; y con Ce5, Df3 o la columna h puedes atacar el enroque.',

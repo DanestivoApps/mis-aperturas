@@ -4,12 +4,11 @@ const KEY = 'mis-aperturas.v1';
 
 export const DEFAULT_SETTINGS = {
   notation: 'es', // 'es' (C, A, T, D, R) o 'en' (N, B, R, Q, K)
-  newPerSession: 10,
   opponentDelay: 450,
   sound: true,
   coordinates: true,
   boardTheme: 'brown',
-  skipKnown: false, // en el repaso, juega solas tus jugadas que no tocan
+  skipKnown: true, // en el repaso, juega solas tus jugadas que no tocan
   // «Ver jugada» (flecha de la jugada que toca) al empezar: al entrenar, no; al practicar, sí.
   showMovesTrain: false,
   showMovesPractice: true,
@@ -31,6 +30,7 @@ export const DEFAULT_SETTINGS = {
   syncGistId: '',
   lastSync: 0,
   deviceId: '',
+  version: 2,
 };
 
 const newId = () =>
@@ -57,6 +57,9 @@ function normalize(parsed) {
     historyOthers: parsed.historyOthers ?? {},
     deleted: parsed.deleted ?? {},
   };
+  // Versión 2: las jugadas nuevas se aprenden en lecciones y el repaso va directo a lo que toca.
+  if (parsed.settings && parsed.settings.version !== 2) Object.assign(data.settings, { version: 2, skipKnown: true });
+  delete data.settings.newPerSession;
   if (!data.settings.deviceId) data.settings.deviceId = newId();
   return data;
 }

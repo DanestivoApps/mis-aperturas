@@ -1,8 +1,9 @@
-import '@fontsource-variable/inter';
+import '@fontsource-variable/archivo/standard.css';
 import '@lichess-org/chessground/assets/chessground.base.css';
 import '@lichess-org/chessground/assets/chessground.brown.css';
 import '@lichess-org/chessground/assets/chessground.cburnett.css';
 import './style.css';
+import './learn.css';
 
 import { applyBoardTheme } from './board.js';
 import { closeDialogs } from './dom.js';
@@ -19,6 +20,8 @@ import { renderPlan } from './views/plan.js';
 import { renderPlay } from './views/play.js';
 import { reviewGame } from './views/games.js';
 import { renderTactics } from './views/tactics.js';
+import { renderLesson } from './views/lesson.js';
+import { renderOpening } from './views/opening.js';
 import { applyTheme } from './theme.js';
 import { startPwa } from './pwa.js';
 
@@ -26,6 +29,8 @@ const app = document.getElementById('app');
 let cleanup = null;
 
 const routes = [
+  [/^#\/apertura\/([^/?]+)/, (el, match) => renderOpening(el, { id: match[1] })],
+  [/^#\/leccion\/([^/?]+)\/(\d+)/, (el, match, query) => renderLesson(el, { id: match[1], n: match[2], hoy: query.get('hoy') === '1' })],
   [/^#\/editar\/([^/?]+)/, (el, match, query) => renderEditor(el, { id: match[1], ruta: query.get('ruta') ?? '' })],
   [/^#\/entrenar\/([^/?]+)/, (el, match, query) =>
     renderTrain(el, {
@@ -44,7 +49,7 @@ const routes = [
     })],
   [/^#\/revisar/, (el) => renderPlay(el, { game: reviewGame() })],
   [/^#\/jugar/, (el, match, query) => renderPlay(el, { fen: query.get('fen') ?? undefined, color: query.get('color') === 'black' ? 'black' : 'white' })],
-  [/^#\/tacticas\/([^/?]+)/, (el, match) => renderTactics(el, { id: match[1] })],
+  [/^#\/tacticas\/([^/?]+)/, (el, match, query) => renderTactics(el, { id: match[1], hoy: query.get('hoy') === '1' })],
   [/^#\/plan/, (el) => renderPlan(el)],
   [/^#\/contrarreloj\/([^/?]+)/, (el, match, query) =>
     renderDrill(el, { id: match[1], nivel: query.has('nivel') ? Number(query.get('nivel')) : null })],
@@ -65,6 +70,9 @@ function route() {
   const hash = location.hash || '#/';
   const [path, search = ''] = hash.split('?');
   const query = new URLSearchParams(search);
+  // Pantallas de tablero (entrenar, editar...): en el móvil se ocultan las barras para dar sitio.
+  // Antes de pintar, para que nada se mueva después.
+  document.body.classList.toggle('focus', /^#\/(leccion|entrenar|editar|probar|contrarreloj|jugar|revisar|tacticas)/.test(path));
   for (const [pattern, view] of routes) {
     const match = path.match(pattern);
     if (match) {
@@ -72,13 +80,11 @@ function route() {
       break;
     }
   }
-  // Pantallas de tablero (entrenar, editar...): en el móvil se ocultan las barras para dar sitio.
-  document.body.classList.toggle('focus', /^#\/(entrenar|editar|probar|contrarreloj|jugar|revisar|tacticas)/.test(path));
   // Marca la sección activa en la barra superior.
   const section = path.startsWith('#/probar')
     ? 'biblioteca'
     : path.startsWith('#/revisar') ? 'partidas'
-    : path.startsWith('#/tacticas') ? 'biblioteca'
+    : path.startsWith('#/apertura') || (path.startsWith('#/tacticas') && query.get('hoy') !== '1') ? 'biblioteca'
     : ['biblioteca', 'estadisticas', 'partidas', 'ajustes', 'plan'].find((s) => path.startsWith(`#/${s}`)) ?? 'home';
   document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.section === section));
   document.title = TITLES[section] ? `${TITLES[section]} · Mis Aperturas` : 'Mis Aperturas';

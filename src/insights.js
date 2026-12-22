@@ -170,28 +170,6 @@ export function buildReport(analysis, { username = '', source = 'chesscom', now 
   };
 }
 
-// Lo que te juegan con más frecuencia y no tienes preparado, con los cursos que lo cubren.
-export function recommendations(report, reps) {
-  if (!report) return [];
-  const out = [];
-  for (const color of ['white', 'black']) {
-    const total = report.games[color];
-    for (const [moves, count] of Object.entries(report.firstMoves[color])) {
-      const sans = moves.split(' ');
-      let key;
-      try {
-        key = keyAfter(sans);
-      } catch {
-        continue;
-      }
-      if (covers(reps, color, key)) continue;
-      const courses = coursesFor(key, color).slice(0, 3);
-      out.push({ color, sans, count, total, key, courses });
-    }
-  }
-  return out.filter((r) => r.count >= 2 || r.count / Math.max(r.total, 1) >= 0.2).sort((a, b) => b.count - a.count).slice(0, 4);
-}
-
 // Cursos de blancas que empiezan con esta primera jugada (UCI).
 export function coursesStarting(uci) {
   return COURSES.filter((c) => c.color === 'white' && levelEdges(c, c.levels.length - 1).has(`${ROOT_KEY}|${uci}`))

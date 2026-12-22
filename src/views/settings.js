@@ -65,17 +65,6 @@ export function renderSettings(root) {
       h('div', { class: 'card settings-card' },
         h('h3', null, 'Entrenamiento'),
         h('label', { class: 'field' },
-          h('span', null, 'Jugadas nuevas por sesión'),
-          h('input', {
-            type: 'number', min: '0', max: '100', value: String(s.newPerSession),
-            onChange: (e) => {
-              const n = Math.max(0, Math.min(100, Number(e.target.value) || 0));
-              e.target.value = n;
-              updateSettings({ newPerSession: n });
-            },
-          }),
-        ),
-        h('label', { class: 'field' },
           h('span', null, 'Objetivo diario (jugadas respondidas; 0 = sin objetivo)'),
           h('input', {
             type: 'number', min: '0', max: '500', step: '5', value: String(s.dailyGoal),
@@ -92,10 +81,10 @@ export function renderSettings(root) {
         ),
         toggle('showMovesPractice', 'Ver la jugada al practicar',
           'Al practicar, cada turno tuyo muestra la flecha de la jugada que toca. Puedes cambiarlo en cualquier momento con «Ver jugada» junto al tablero (o la tecla V).'),
-        toggle('showMovesTrain', 'Ver la jugada al entrenar',
+        toggle('showMovesTrain', 'Ver la jugada al repasar',
           'Lo mismo en el repaso diario. Mejor desactivado: así compruebas de verdad si te la sabes.'),
         toggle('skipKnown', 'Saltar las jugadas que ya sabes',
-          'En el repaso, tus jugadas que no tocan repasar se juegan solas. Más rápido, pero repasas menos.'),
+          'En el repaso, lo que no toca se juega solo y vas directo a lo que estás a punto de olvidar.'),
         toggle('sound', 'Sonidos', 'Jugadas, aciertos y fallos.', (on) => on && play('correct')),
         toggle('vibrate', 'Vibrar al fallar', 'En los móviles que lo permiten (Android).', (on) => on && navigator.vibrate?.(120)),
       ),

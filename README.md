@@ -1,7 +1,8 @@
 # Mis Aperturas
 
-Entrenador de aperturas al estilo de Chessreps: construyes tu repertorio y la app
-te lo pregunta con repetición espaciada.
+Aprende tus aperturas de ajedrez en lecciones cortas: primero la idea y los planes, luego las
+jugadas con su porqué, después de memoria, y la app te las vuelve a preguntar justo antes de que
+las olvides.
 
 **Úsala aquí: https://danestivoapps.github.io/mis-aperturas/**
 
@@ -45,14 +46,29 @@ Lichess y Chess.com sí necesitan internet).
 
 ## Qué hace
 
-### Interfaz
-El inicio muestra lo que toca hoy (jugadas pendientes, racha y objetivo diario) con un único
-botón para empezar, y tus repertorios con «Entrenar» y «Editar»; el resto de opciones está en
-su menú ⋯. En el móvil, la navegación es una barra fija abajo y, al entrenar o editar, el
-tablero ocupa la pantalla con el título arriba. Tema claro, oscuro o automático.
-Cada repertorio y cada curso muestra una miniatura de su posición característica; el objetivo
-diario es un anillo de progreso, y al entrenar una fila de puntos marca tus jugadas de la línea
-(acierto, fallo, aprendida y la actual). Tipografía Inter, incluida en la app (funciona sin conexión).
+### Cómo enseña
+Cada curso se divide en **lecciones de 5 jugadas nuevas como mucho**, ordenadas por importancia:
+la línea principal, lo que más te jugarán y, al final, lo raro. Cada lección tiene estas etapas:
+
+1. **Entender**: a dónde quieres llegar y los planes de la apertura, dibujados en el tablero; o la
+   respuesta del rival que vas a aprender a contestar.
+2. **Aprender**: juegas cada jugada nueva siguiendo la flecha, con su explicación.
+3. **Recordar**: las mismas jugadas sin ayuda. Si fallas alguna, repites la línea.
+4. **El plan** (al acabar la línea principal): dónde va cada pieza cuando se acaba la teoría.
+
+Los **38 cursos tienen su idea, sus planes y un aviso** del error más típico (`src/plans.js`), revisados con
+Stockfish. Al fallar, la app te da el motivo de la jugada buena y, con «¿Por qué no…?», Stockfish te
+enseña qué pasa si juegas la tuya.
+
+### Pantallas
+- **Hoy**: tu sesión en un solo botón, que te lleva paso a paso por el repaso, una lección nueva y tres
+  problemas de táctica. Debajo, tus aperturas con las lecciones que llevas.
+- **Página de cada apertura**: la idea, los planes, todas sus lecciones y las formas de practicarla.
+- **Biblioteca, Partidas, Progreso y Ajustes.** En el móvil, la navegación es una barra fija abajo y las
+  pantallas de tablero ocupan toda la pantalla.
+
+El azul es para lo que puedes pulsar; el verde y el rojo, solo para acierto y fallo. Tema claro, oscuro o
+automático. Tipografía Archivo, incluida en la app (funciona sin conexión).
 
 ### Tus partidas, tu plan y tus trampas
 - **Tus partidas de Chess.com en el inicio**: con tu usuario, la app analiza sola tus últimas 60 partidas cada
@@ -69,15 +85,15 @@ diario es un anillo de progreso, y al entrenar una fila de puntos marca tus juga
   revisar así tus partidas de Chess.com, Lichess o PGN desde Partidas, con barra de evaluación.
 - **Tácticas de tus aperturas**: unos 220 problemas por curso sacados de partidas reales jugadas con esa
   apertura (base de datos de problemas de Lichess), de todas las dificultades. La app lleva tu nivel (tipo Elo)
-  y te da problemas cercanos a él; los que fallas vuelven a salir. En el menú de cada curso: «Tácticas».
+  y te da problemas cercanos a él; los que fallas vuelven a salir. Están en la página de cada apertura y en la sesión de hoy.
 - **Plan de repertorio** (`#/plan`): eliges con qué abres y si te gusta jugar sólido o al ataque, y te propone
   los cursos justos para no tener huecos. El inicio avisa de las salidas que aún no tienes preparadas.
-- **Trampas**: ejercicios que empiezan en un error del rival; tienes que encontrar cómo castigarlo.
+- **Castigar errores**: ejercicios que empiezan en un error del rival; tienes que encontrar cómo castigarlo.
 - **Jugar contra el motor** desde cualquier posición del entrenamiento (Stockfish 19 en el navegador, tres niveles).
-- **Ideas y planes del curso** a mano mientras entrenas.
+- **Idea y planes de la apertura** a mano mientras entrenas.
 
 ### Biblioteca de aperturas
-Cursos listos para añadir, al estilo de Chessreps, con la idea de cada jugada explicada y
+Cursos listos para aprender, con la idea de cada jugada explicada y
 las respuestas habituales del rival. Cada curso tiene niveles (**Esencial**, **Avanzado**,
 **Completo**) y puedes ampliarlo cuando quieras sin perder tus cambios. Todas tus jugadas, en
 todos los niveles, tienen su explicación (un test lo comprueba). La biblioteca agrupa los cursos
@@ -109,15 +125,13 @@ por lo que decides antes de jugar: con blancas, tu primera jugada; con negras, l
 
 Si se mejora un curso que ya tienes, la app avisa y lo actualiza conservando tu progreso, las
 jugadas que añadiste tú y las que borraste a propósito. La biblioteca tiene buscador (sin
-importar tildes ni mayúsculas) y un botón **▶ Probar** para jugar la línea principal de un curso
-(primero con flechas y explicaciones, luego sin ayuda) antes de añadirlo.
+importar tildes ni mayúsculas). Puedes ver la idea, los planes y las lecciones de un curso antes de
+empezarlo; al empezar su primera lección se añade a tus aperturas.
 
 ### Volver a aprender
-- **Por niveles** (biblioteca): en un curso que ya tienes, pulsa un nivel (Esencial, Avanzado…)
-  para **repasar** solo ese nivel, **practicarlo** sin tocar tu calendario o **volver a aprenderlo**
-  desde cero. Cada nivel muestra cuánto llevas aprendido.
-- **Volver a aprender desde cero** (menú ⋯ de cada repertorio): todas las jugadas vuelven a ser
-  nuevas y las aprendes otra vez con pistas. Se puede deshacer.
+- **Repetir una lección**: pulsa cualquiera en la página de la apertura, aunque ya la tengas aprendida.
+- **Volver a aprender desde cero** (menú ⋯ de cada repertorio): todas las lecciones quedan
+  por hacer. Se puede deshacer.
 - **Volver a aprender desde aquí** (editor): solo las jugadas que cuelgan de esa posición.
 - **Restaurar curso original** (menú ⋯ de los cursos): quita tus cambios y recupera el curso tal
   cual, conservando tu progreso.
@@ -136,8 +150,6 @@ comentarios
 («si ...Dxb2, Db1», etc.) también se comprobaron con el motor. Solo quedan elecciones de
 sistema a menos de medio peón de la mejor jugada (5.d3 contra 3...d6 en la Italiana, 3.c3 y
 3.Af4 en el Londres, y la propia 1...d5 de la Escandinava).
-
-Al aprender una jugada nueva, la app te enseña su explicación antes de que la juegues.
 
 ### Construir el repertorio (Editor)
 - Repertorios de blancas o negras. Añades jugadas **jugándolas en el tablero**,
@@ -163,9 +175,9 @@ pega un **PGN**, y las compara con tus repertorios:
 - Posiciones sin respuesta y cuántas jugadas aguantas de media dentro de tu repertorio.
 
 ### Entrenar
-- **Repaso**: el rival juega las jugadas de tu repertorio y tú respondes.
-  Jugada nueva → se enseña con flecha y luego se repite sin ayuda.
-  Acierto → el intervalo crece (1 día, 3 días, luego ×2,5 aprox.). Fallo o pista → vuelve en la misma sesión.
+- **Repaso**: solo las jugadas que estás a punto de olvidar. Las que ya dominas se juegan solas para
+  llevarte directo a lo que toca. Acierto → el intervalo crece (1 día, 3 días, luego ×2,5 aprox.).
+  Fallo o pista → vuelve en la misma sesión. Lo nuevo se aprende en las lecciones.
 - **Repasar todo**: encadena todos los repertorios con algo pendiente.
 - **Práctica libre**: todas las líneas (o las que salen de una posición) en orden aleatorio,
   sin tocar el calendario. Las falladas se repiten al final.
@@ -190,7 +202,7 @@ Racha de días, precisión, respuestas por día (30 días), previsión de repaso
 progreso por repertorio (nuevas / aprendiendo / consolidadas) y las posiciones que más fallas.
 
 ### Ajustes
-Jugadas nuevas por sesión, objetivo diario, velocidad del rival, saltar las jugadas que ya
+Objetivo diario, velocidad del rival, saltar las jugadas que ya
 sabes, sonidos, vibración, tema claro u oscuro (o automático), colores del tablero, coordenadas,
 evaluación y token de Lichess.
 
@@ -214,6 +226,10 @@ La evaluación y la importación de estudios públicos funcionan sin token.
 | --- | --- |
 | `src/repertoire.js` | Modelo del repertorio, líneas, huecos, importar/exportar PGN |
 | `src/library.js` | Cursos de la biblioteca (PGN con comentarios, por niveles) |
+| `src/plans.js` | Idea, planes y aviso de cada curso, con los caminos que se dibujan en el tablero |
+| `src/lessons.js` | Divide un repertorio en lecciones y dice cómo vas en cada una |
+| `src/today.js` | Los pasos de la sesión de hoy |
+| `src/why.js` | Explica con Stockfish por qué tu jugada no es la buena |
 | `src/courses.js` | Añadir, ampliar y actualizar cursos conservando tu progreso |
 | `src/sync.js` | Sincronización entre dispositivos (gist privado de GitHub) |
 | `src/notation.js` | Notación española (C, A, T, D, R) o inglesa |
@@ -231,7 +247,7 @@ La evaluación y la importación de estudios públicos funcionan sin token.
 | `src/openings.js` | Nombres de aperturas (`src/data/openings.json`, se carga bajo demanda) |
 | `src/sound.js` | Sonidos sintetizados |
 | `src/chart.js` | Gráfico de columnas de las estadísticas |
-| `src/views/*.js` | Pantallas: inicio, biblioteca, editor, entrenamiento, contrarreloj, partidas, estadísticas, ajustes |
+| `src/views/*.js` | Pantallas: hoy, apertura, lección, biblioteca, editor, entrenamiento, contrarreloj, partidas, estadísticas, ajustes |
 | `scripts/build-openings.mjs` | Regenera `openings.json` desde los TSV de lichess-org/chess-openings |
 | `scripts/build-puzzles.mjs` | Regenera `public/puzzles/*.json` (problemas por curso) desde la base de datos de problemas de Lichess |
 | `public/` | Manifiesto e iconos (app instalable) |

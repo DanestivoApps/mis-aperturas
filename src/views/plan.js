@@ -62,7 +62,7 @@ export function renderPlan(root) {
       )),
       report
         ? h('p', { class: 'muted small' }, `Teniendo en cuenta tus ${report.analyzed} últimas partidas de Chess.com: lo que más te juegan va primero.`)
-        : h('p', { class: 'muted small' }, 'Pon tu usuario de Chess.com en el inicio y el plan tendrá en cuenta lo que te juegan de verdad.'),
+        : h('p', { class: 'muted small' }, 'Pon tu usuario de Chess.com en la pantalla Hoy y el plan tendrá en cuenta lo que te juegan de verdad.'),
     );
   }
 
@@ -75,11 +75,11 @@ export function renderPlan(root) {
     const mine = ownedFrom(course.id);
     return h('div', { class: `card plan-row ${mine ? 'owned' : ''}` },
       h('div', null,
-        h('strong', null, course.name),
+        h('a', { href: `#/apertura/${mine?.id ?? course.id}` }, h('strong', null, course.name)),
         h('p', { class: 'muted small' }, 'Cubre: ', covers),
         alternatives.length
           ? h('p', { class: 'muted small' }, 'Otras opciones: ',
-              alternatives.map((c, i) => [i ? ', ' : '', h('a', { href: `#/biblioteca?q=${encodeURIComponent(c.name)}` }, c.name)]))
+              alternatives.map((c, i) => [i ? ', ' : '', h('a', { href: `#/apertura/${c.id}` }, c.name)]))
           : null,
       ),
       mine
@@ -93,7 +93,6 @@ export function renderPlan(root) {
                 render();
               },
             }, icon('plus'), 'Añadir'),
-            h('a', { class: 'btn', href: `#/probar/${course.id}?nivel=0&lineas=todas` }, 'Practicar'),
           ),
     );
   }

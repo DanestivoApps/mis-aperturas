@@ -23,6 +23,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('datos de versiones anteriores', () => {
+  const old = (settings) => ({ version: 1, repertoires: [], history: {}, settings });
+
+  it('el repaso pasa a saltarse lo que ya sabes, una sola vez', async () => {
+    localStorage.setItem('mis-aperturas.v1', JSON.stringify(old({ skipKnown: false, dailyGoal: 35 })));
+    vi.resetModules();
+    store = await import('../src/store.js');
+    expect(store.getSettings()).toMatchObject({ skipKnown: true, dailyGoal: 35 });
+
+    store.updateSettings({ skipKnown: false }); // si luego lo quitas, se respeta
+    vi.resetModules();
+    store = await import('../src/store.js');
+    expect(store.getSettings().skipKnown).toBe(false);
+  });
+});
+
 describe('historial y racha', () => {
   it('cuenta los días seguidos entrenando', () => {
     vi.useFakeTimers();
@@ -44,10 +60,10 @@ describe('historial y racha', () => {
   });
 
   it('guarda en localStorage y lo vuelve a leer', async () => {
-    store.updateSettings({ newPerSession: 7 });
+    store.updateSettings({ dailyGoal: 7 });
     vi.resetModules();
     const again = await import('../src/store.js');
-    expect(again.getSettings().newPerSession).toBe(7);
+    expect(again.getSettings().dailyGoal).toBe(7);
     expect(again.getSettings().sound).toBe(true); // valores por defecto para lo que falte
   });
 });

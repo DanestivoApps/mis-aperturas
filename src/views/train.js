@@ -1,5 +1,5 @@
 // Entrenamiento: el rival juega las jugadas de tu repertorio y tú respondes.
-// Modo "repaso": repetición espaciada (lo que toca hoy + jugadas nuevas).
+// Modo "repaso": repetición espaciada, solo lo que toca hoy (lo nuevo se aprende en las lecciones).
 // Modo "libre": recorre todas las líneas en orden aleatorio, sin tocar el calendario.
 // Modo "errores": solo las líneas que pasan por posiciones que sueles fallar.
 // Modo "prueba": la línea principal de un curso de la biblioteca, sin añadirlo ni guardar nada.
@@ -7,8 +7,8 @@ import { Chess } from 'chess.js';
 import { h, fill, toast, openDialog } from '../dom.js';
 import { getRepertoire, getData, getSettings, save } from '../store.js';
 import { noteAnswer, buzz } from '../feedback.js';
-import { allLines, isUserTurn, repStats, stepLabel, START_FEN } from '../repertoire.js';
-import { lineId, pickSrsLine, weakLines, scopeStats, uniqueLines, shuffle } from '../session.js';
+import { allLines, isUserTurn, posKey, repStats, stepLabel, START_FEN } from '../repertoire.js';
+import { lineId, pickSrsLine, weakLines, scopeStats, uniqueLines, learnedPart, shuffle } from '../session.js';
 import { getCourse, LEVELS } from '../library.js';
 import { levelEdges, levelStats, previewRepertoire, addCourse, ownedFrom } from '../courses.js';
 import { newCard, gradeCorrect, gradeWrong, describeDue } from '../srs.js';
@@ -20,13 +20,17 @@ import { san, pieceHint } from '../notation.js';
 import { icon } from '../icons.js';
 import { trapExercises, trapStarts } from '../insights.js';
 import { gamePriority } from '../partidas.js';
+import { buildLessons, nextLesson } from '../lessons.js';
+import { coursePlan, planShapes } from '../plans.js';
+import { noteToday, nextStep, STEP_NAMES } from '../today.js';
+import { whyButton } from '../why.js';
 
 const MODES = {
-  repaso: ['Repaso', 'Repetición espaciada: lo que toca hoy y algunas jugadas nuevas.'],
+  repaso: ['Repaso', 'Las jugadas que estás a punto de olvidar. Las que ya dominas se juegan solas.'],
   libre: ['Práctica', 'Todas las líneas en orden aleatorio. No cambia tus fechas de repaso.'],
   errores: ['Errores', 'Las posiciones que más fallas. No cambia tus fechas de repaso.'],
   prueba: ['Vista previa', 'La línea principal del curso con la idea de cada jugada. No se añade a tus repertorios.'],
-  trampas: ['Trampas', 'El rival se equivoca: encuentra cómo castigarlo. No cambia tus fechas de repaso.'],
+  trampas: ['Castigar errores', 'El rival se equivoca: encuentra cómo castigarlo. No cambia tus fechas de repaso.'],
 };
 
 const SHORTCUTS = [
@@ -71,7 +75,7 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
   const levelName = course ? LEVELS[nivel]?.name : null;
   const edges = course ? levelEdges(course, nivel) : null;
   const levelQuery = course ? `&nivel=${nivel}` : '';
-  const lines = preview
+  const scope = preview
     ? previewAll || traps ? allLines(rep) : allLines(rep).slice(0, 1)
     : allLines(rep).filter(
         (line) =>
@@ -79,6 +83,8 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
           prefix.every((uci, i) => line[i].move.uci === uci) &&
           (!edges || line.every((s) => edges.has(`${s.from}|${s.move.uci}`))),
       );
+  // En el repaso, cada línea acaba donde empieza lo que aún no has aprendido: eso va en las lecciones.
+  const lines = srs ? learnedPart(rep, scope) : scope;
 
   // Temporizadores protegidos: si salimos de la vista no se ejecutan.
   let alive = true;
@@ -103,11 +109,12 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
   // En el repaso, las posiciones que te salen en tus partidas de Chess.com van primero.
   const priority = modo === 'repaso' ? gamePriority() : null;
 
+  const plan = coursePlan(previewCourse ?? getCourse(rep.source?.course));
+
   const session = {
     correct: 0,
     wrong: 0,
     lines: 0,
-    newBudget: settings.newPerSession,
     queue: traps ? shuffle(trapList.map((t) => t.line)) : modo === 'libre' ? shuffle(lines.slice()) : modo === 'errores' ? weakLines(rep, lines) : preview ? lines.slice() : null,
     skipped: new Set(),
     mistakes: new Map(), // "posición|jugada" → { line, idx, played }
@@ -144,35 +151,36 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
   const head = h('div', { class: 'panel-head' },
     h('div', { class: 'head-links' },
       preview
-        ? h('a', { href: '#/biblioteca', class: 'back' }, '← Biblioteca')
-        : h('a', { href: '#/', class: 'back' }, '← Inicio'),
-      preview ? null : h('a', { href: `#/editar/${rep.id}`, class: 'back' }, 'Editar repertorio'),
+        ? h('a', { href: `#/apertura/${previewCourse.id}`, class: 'back' }, `← ${previewCourse.name}`)
+        : h('a', { href: todo ? '#/' : `#/apertura/${rep.id}`, class: 'back' }, todo ? '← Hoy' : `← ${rep.name}`),
     ),
-    h('h1', null, h('span', { class: `piece-badge ${rep.color}` }, rep.color === 'white' ? '♔' : '♚'), rep.name),
+    h('h1', null, h('span', { class: `side-dot ${rep.color}`, title: `Con ${rep.color === 'white' ? 'blancas' : 'negras'}` }), rep.name),
     h('div', { class: 'head-chips' },
       modeText,
       levelName ? h('span', { class: 'chip due' }, `Nivel ${levelName}`) : null,
       counters,
     ),
   );
+  const lineCard = h('div', { class: 'card' }, h('div', { class: 'card-row' }, h('h3', null, 'Línea'), dots), openingEl, moveText);
   const panel = h('div', { class: 'panel' },
     feedback,
     comment,
-    h('div', { class: 'card' }, h('div', { class: 'card-row' }, h('h3', null, 'Línea'), dots), openingEl, moveText),
+    lineCard,
     actions,
     summary,
     ideasCard(),
     h('button', { type: 'button', class: 'link-btn keys-hint', onClick: showShortcuts }, '⌨ Atajos de teclado (?)'),
   );
 
-  // Las ideas del curso (planes y lo que cubre), para leerlas mientras entrenas.
+  // La idea y los planes de la apertura, para leerlos mientras entrenas.
   function ideasCard() {
     const course = previewCourse ?? getCourse(rep.source?.course);
-    if (!course) return null;
+    const plan = course && coursePlan(course);
+    if (!plan) return null;
     return h('details', { class: 'card ideas-card' },
-      h('summary', null, h('h3', { class: 'inline' }, 'Ideas y planes del curso')),
-      h('p', null, course.intro),
-      h('ul', null, course.covers.map((c) => h('li', null, c))),
+      h('summary', null, h('h3', { class: 'inline' }, 'Idea y planes')),
+      h('p', null, plan.idea),
+      h('ul', null, plan.plans.map((p) => h('li', null, h('strong', null, `${p.title}. `), p.why))),
     );
   }
 
@@ -248,7 +256,6 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     else if (srs && !session.retry) {
       progress = [
         h('span', { class: `chip ${s.due ? 'due' : ''}` }, `${s.due} para repasar`),
-        h('span', { class: 'chip' }, `${Math.min(s.fresh, Math.max(session.newBudget, 0))} nuevas`),
       ];
     } else {
       const playing = cur && cur.idx < cur.line.length ? 1 : 0;
@@ -354,7 +361,6 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     if (queued()) return session.queue.shift() ?? null;
     return pickSrsLine(rep, lines, {
       prefixLength: prefix.length,
-      newBudget: session.newBudget,
       skipped: session.skipped,
       priority,
     });
@@ -429,7 +435,7 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
         cur.idx++;
         updateLineText();
         advance();
-      }, fast ? 260 : settings.opponentDelay);
+      }, fast ? 160 : settings.opponentDelay);
       return;
     }
     awaitUser(step);
@@ -464,7 +470,6 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
   }
 
   function awaitUser(step) {
-    const card = rep.cards[step.from];
     cur.awaiting = true;
     updateDots();
     cur.hinted = false;
@@ -473,10 +478,9 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     cur.failed = false;
     const last = cur.line[cur.idx - 1];
     syncBoard(last ? squaresOf(last.move.uci) : undefined, true);
-    if ((grading && !card) || cur.assist || (previewAll && !session.seen.has(step.from))) {
+    if (cur.assist || (previewAll && !session.seen.has(step.from))) {
       // Jugada nueva (o primera vuelta de la prueba): se enseña primero.
       cur.hinted = true;
-      if (grading) session.newBudget--;
       setShapes([arrow(step.move.uci, 'green')]);
       const label = stepLabel(rep, step, true, san);
       say(cur.assist ? `Juega ${label} (flecha verde).` : `Jugada nueva: memoriza ${label} y juégala.`, 'info');
@@ -489,7 +493,7 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
       say('El rival acaba de equivocarse: ¿cómo lo castigas?', 'warn');
     } else {
       setShapes([]);
-      say('Tu turno: ¿qué jugarías aquí?');
+      say(last ? `El rival ha jugado ${stepLabel(rep, last, true, san)}. ¿Qué respondes?` : '¿Cómo empiezas?');
     }
   }
 
@@ -566,7 +570,13 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
       say(`${cur.assist || cur.showing ? 'Fíjate en la flecha' : 'Es una jugada nueva'}: juega ${san(step.move.san)} (flecha verde).`, 'info');
     } else {
       registerFailure(step, move.san);
-      say(`No es ${san(move.san)}. La jugada de tu repertorio es ${san(step.move.san)}: juégala para seguir.`, 'bad');
+      say(`Aquí toca ${stepLabel(rep, step, true, san)}. Juégala para seguir.`, 'bad');
+      fill(comment,
+        step.move.comment ? h('p', { class: 'reason' }, step.move.comment) : null,
+        whyButton({
+          fen: cur.chess.fen(), wrongUci: uci, wrongSan: move.san, rightUci: step.move.uci,
+          onShapes: (shapes) => cur?.awaiting && cur.line[cur.idx] === step && setShapes(shapes),
+        }));
     }
     syncBoard(prevMove, true);
     setShapes([arrow(step.move.uci, 'green')]);
@@ -579,14 +589,7 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
 
   function gradeSuccess(step) {
     if (cur.failed) return;
-    if (cur.hinted) {
-      // Recién aprendida: queda pendiente para repetirla sin ayuda en esta sesión.
-      if (grading) {
-        rep.cards[step.from] ??= newCard();
-        save();
-      }
-      return;
-    }
+    if (cur.hinted) return; // con la flecha a la vista no cuenta: seguirá pendiente
     session.correct++;
     answer(true);
     if (!grading) return;
@@ -630,6 +633,7 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     cur.hintLevel = 2;
     setShapes([arrow(step.move.uci, 'green')]);
     if (!cur.hinted) say(`Pista: ${stepLabel(rep, step, true, san)}.`, 'warn');
+    if (step.move.comment) fill(comment, h('p', { class: 'reason' }, step.move.comment));
   }
 
   function skipLine() {
@@ -662,10 +666,15 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
       nextBtn.focus();
     } else {
       play('done');
-      say('¡Línea completada sin fallos! ✓', 'ok');
+      say('Línea completa, sin fallos', 'ok');
+      if (plan && posKey(cur.chess.fen()) === posKey(plan.fen)) {
+        const item = plan.plans[session.lines % plan.plans.length];
+        board.setAutoShapes(planShapes(item));
+        fill(comment, h('p', { class: 'reason' }, h('strong', null, `Y ahora, tu plan: ${item.title}. `), item.why));
+      }
       laterInLine(() => {
         if (!nextBtn.hidden) nextLine();
-      }, comment.textContent ? 2600 : 1300);
+      }, comment.textContent ? 3200 : 1300);
     }
   }
 
@@ -674,8 +683,7 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     const reps = getData().repertoires;
     const idx = reps.findIndex((r) => r.id === rep.id);
     return reps.slice(idx + 1).find((r) => {
-      const s = repStats(r);
-      return s.due > 0 || (s.fresh > 0 && settings.newPerSession > 0);
+      return repStats(r).due > 0;
     });
   }
 
@@ -724,23 +732,23 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     const total = session.correct + session.wrong;
     const pct = total ? Math.round((session.correct / total) * 100) : 0;
     const nextDue = Object.values(rep.cards).reduce((min, c) => Math.min(min, c.due), Infinity);
-    const s = scopeStats(rep, lines, { fromIndex: prefix.length });
     fill(counters);
     fill(comment);
     fill(openingEl);
-    moveText.textContent = '—';
+    fill(moveText);
+    lineCard.hidden = true;
     fill(summary, mistakesCard());
 
     if (preview) return finishPreview();
 
     let text;
     if (traps && !trapList.length) text = 'Este repertorio no tiene trampas explicadas todavía. Los cursos de gambitos tienen muchas.';
-    else if (!lines.length) text = 'No hay líneas para entrenar aquí. Añade jugadas en el editor.';
+    else if (!scope.length) text = 'No hay líneas para entrenar aquí. Añade jugadas en el editor.';
     else if (!session.lines && session.skipped.size) text = 'Has saltado todas las líneas pendientes.';
     else if (!session.lines) {
       text = modo === 'errores'
         ? 'No tienes errores pendientes en este repertorio. 🎉'
-        : srs ? 'No tienes nada pendiente: estás al día. 🎉' : 'No quedan líneas.';
+        : srs ? 'No tienes nada que repasar por ahora.' : 'No quedan líneas.';
     } else {
       text = `Sesión terminada: ${session.lines} ${session.lines === 1 ? 'línea' : 'líneas'}, ${pct}% de aciertos.`;
       play('done');
@@ -749,20 +757,24 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
 
     const nextRep = todo ? nextPendingRep() : null;
     const mistakes = session.mistakes.size;
-    // El siguiente paso más útil va primero: el siguiente repertorio, tus fallos o más jugadas nuevas.
-    const moreNew = srs && s.fresh && session.newBudget <= 0;
+    // El siguiente paso más útil va primero: el siguiente repertorio, tus fallos o seguir con la sesión de hoy.
+    if (srs && session.lines) noteToday('reviews');
+    const step = todo && !nextRep ? nextStep() : null;
+    const lesson = srs && !step ? nextLesson(rep, buildLessons(rep)) : -1;
     const next = nextRep
       ? h('a', { class: 'btn primary', href: `#/entrenar/${nextRep.id}?todo=1` }, `Siguiente: ${nextRep.name}`, icon('arrow'))
       : mistakes
         ? h('button', { class: 'btn primary', onClick: retryMistakes, title: 'Vuelve a jugar ahora las líneas en las que has fallado' }, icon('repeat'), `Repasar mis fallos (${mistakes})`)
-        : moreNew
-          ? h('button', { class: 'btn primary', onClick: restart }, icon('sparkle'), `Aprender más jugadas (${s.fresh})`)
-          : null;
+        : step
+          ? h('a', { class: 'btn primary', href: step.href }, `Siguiente: ${STEP_NAMES[step.id].toLowerCase()}`, icon('arrow'))
+          : lesson >= 0
+            ? h('a', { class: 'btn primary', href: `#/leccion/${rep.id}/${lesson + 1}` }, 'Aprender la siguiente lección', icon('arrow'))
+            : null;
     const again = srs
       ? h('a', { class: 'btn', href: `#/entrenar/${rep.id}?modo=libre${levelQuery}`, title: 'Todas las líneas en orden aleatorio, sin tocar tus fechas de repaso' }, icon('target'), 'Practicar todo')
       : h('button', { class: 'btn', onClick: restart }, icon('repeat'), 'Otra vuelta');
     const home = h('a', { class: `btn ${next ? 'ghost' : 'primary'}`, href: '#/' }, nextRep ? 'Terminar' : 'Volver al inicio');
-    const repeatAgain = lines.length && !nextRep ? again : null;
+    const repeatAgain = lines.length && !nextRep && !step ? again : null;
     fill(actions, next ? [next, repeatAgain, home] : [home, repeatAgain]);
     if (srs && Number.isFinite(nextDue)) {
       fill(comment, h('p', { class: 'muted' }, `Próximo repaso de este repertorio: ${describeDue(nextDue)}.`));
@@ -789,20 +801,20 @@ export function renderTrain(root, { id, modo = 'repaso', desde = '', todo = fals
     fill(comment, h('p', { class: 'muted' },
       `El curso tiene ${stats[0].lines} líneas en el nivel ${LEVELS[0].name}`,
       stats.length > 1 ? ` y ${stats[stats.length - 1].lines} en el ${LEVELS[stats.length - 1].name}` : '',
-      '. Con la repetición espaciada aprendes unas pocas jugadas nuevas cada día.'));
+      '. Si lo añades, lo aprenderás en lecciones cortas.'));
     fill(actions,
       owned
-        ? h('a', { class: 'btn primary', href: `#/entrenar/${owned.id}` }, 'Entrenar el curso')
+        ? h('a', { class: 'btn primary', href: `#/apertura/${owned.id}` }, 'Ir a sus lecciones', icon('arrow'))
         : h('button', {
             class: 'btn primary',
             onClick: () => {
               const added = addCourse(previewCourse, previewLevel);
               toast(`"${previewCourse.name}" añadido (${LEVELS[previewLevel].name})`, 'ok');
-              location.hash = `#/entrenar/${added.id}`;
+              location.hash = `#/leccion/${added.id}/1`;
             },
-          }, `Añadir el curso (${LEVELS[previewLevel].name})`),
-      h('button', { class: 'btn', onClick: restart }, previewAll ? '↺ Otra vuelta' : '↺ Probar otra vez'),
-      h('a', { class: 'btn ghost', href: '#/biblioteca' }, 'Volver a la biblioteca'),
+          }, 'Aprenderla en lecciones', icon('arrow')),
+      h('button', { class: 'btn', onClick: restart }, icon('repeat'), previewAll ? 'Otra vuelta' : 'Probar otra vez'),
+      h('a', { class: 'btn ghost', href: `#/apertura/${previewCourse.id}` }, 'Volver a la apertura'),
     );
   }
 

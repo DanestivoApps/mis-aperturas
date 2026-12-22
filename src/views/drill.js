@@ -90,10 +90,10 @@ export function renderDrill(root, { id, nivel = null }) {
   root.append(
     h('section', { class: 'layout with-head' },
       h('div', { class: 'panel-head' },
-        h('div', { class: 'head-links' }, h('a', { href: '#/', class: 'back' }, '← Inicio')),
+        h('div', { class: 'head-links' }, h('a', { href: `#/apertura/${rep.id}`, class: 'back' }, `← ${rep.name}`)),
         h('h1', null, icon('clock'), 'Contrarreloj'),
         h('p', { class: 'muted small' },
-          h('span', { class: `piece-badge ${rep.color}` }, rep.color === 'white' ? '♔' : '♚'), ' ', rep.name,
+          h('span', { class: `side-dot ${rep.color}` }), rep.name,
           levelName ? ` · nivel ${levelName}` : '',
           ` · ${positions.length} posiciones`),
         h('div', { class: 'drill-top' }, clockEl, scoreEl),

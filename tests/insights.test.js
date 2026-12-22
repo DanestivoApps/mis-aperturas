@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getCourse, coursePgn } from '../src/library.js';
 import { newRepertoire, importPgn, allLines } from '../src/repertoire.js';
-import { coverageGaps, coursesFor, buildPlan, keyAfter, buildReport, recommendations, trapExercises } from '../src/insights.js';
+import { coverageGaps, coursesFor, buildPlan, keyAfter, buildReport, trapExercises } from '../src/insights.js';
 import { parseGames, analyzeGame } from '../src/games.js';
 import { pickSrsLine } from '../src/session.js';
 
@@ -47,7 +47,7 @@ describe('tus partidas', () => {
     '[White "yo"]\n[Black "rival"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *',
   ].join('\n\n');
 
-  it('resume las partidas y recomienda cursos para lo que te juegan', () => {
+  it('resume las partidas', () => {
     const reps = [repOf('italiana')];
     const analysis = parseGames(pgn).map((g) => analyzeGame(g, reps, 'yo'));
     const report = buildReport(analysis, { username: 'yo', now: 1 });
@@ -55,9 +55,6 @@ describe('tus partidas', () => {
     expect(report.firstMoves.white['e4 c5']).toBe(2);
     expect(report.deviations[0].played).toBe('Bb5');
     expect(Object.keys(report.positions).length).toBeGreaterThan(0);
-    const recs = recommendations(report, reps);
-    expect(recs[0].sans).toEqual(['e4', 'c5']);
-    expect(recs[0].courses.length).toBeGreaterThan(0);
   });
 
   it('el repaso prefiere las líneas que te salen en partidas', () => {

@@ -153,7 +153,7 @@ describe('niveles de un curso que ya tienes', () => {
     vi.resetModules();
     const courses = await import('../src/courses.js');
     const library = await import('../src/library.js');
-    const { allLines } = await import('../src/repertoire.js');
+    const { allLines, resetProgress } = await import('../src/repertoire.js');
     const course = library.getCourse('italiana');
     const rep = courses.addCourse(course, 1);
     const stats = courses.levelStats(course);
@@ -163,19 +163,19 @@ describe('niveles de un curso que ya tienes', () => {
     const lines = allLines(rep).filter((l) => l.every((s) => edges.has(`${s.from}|${s.move.uci}`)));
     expect(lines.length).toBe(stats[0].lines);
 
-    // Aprende todo el nivel Esencial (repaso futuro): 100 %.
+    // Aprende el nivel Esencial.
     const future = Date.now() + 1e9;
     for (const l of lines) for (const s of l) if (rep.positions[s.from] && s.from.split(' ')[1] === 'w') {
       rep.cards[s.from] = { reps: 1, interval: 1, ease: 2.5, due: future, lapses: 0, last: Date.now() };
     }
-    expect(courses.levelProgress(rep, 0).pct).toBe(100);
-    expect(courses.levelProgress(rep, 1).pct).toBeLessThan(100);
+    const learned = Object.keys(rep.cards).length;
+    expect(learned).toBeGreaterThan(0);
 
-    // Volver a aprender el Esencial: su progreso vuelve a 0 y se puede deshacer.
+    // Volver a aprender desde cero: el progreso se vacía y se puede deshacer.
     const snap = courses.repSnapshot(rep);
-    expect(courses.relearnLevel(rep, 0)).toBeGreaterThan(0);
-    expect(courses.levelProgress(rep, 0).pct).toBe(0);
+    resetProgress(rep);
+    expect(Object.keys(rep.cards)).toHaveLength(0);
     courses.restoreSnapshot(rep, snap);
-    expect(courses.levelProgress(rep, 0).pct).toBe(100);
+    expect(Object.keys(rep.cards)).toHaveLength(learned);
   });
 });

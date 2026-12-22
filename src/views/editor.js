@@ -154,11 +154,10 @@ export function renderEditor(root, { id, ruta = '' }) {
 
     fill(head,
       h('div', { class: 'head-links' },
-        h('a', { href: '#/', class: 'back' }, '← Inicio'),
-        stats.total ? h('a', { href: `#/entrenar/${rep.id}`, class: 'back' }, 'Entrenar') : null,
+        h('a', { href: `#/apertura/${rep.id}`, class: 'back' }, `← ${rep.name}`),
       ),
       h('h1', null,
-        h('span', { class: `piece-badge ${rep.color}` }, isWhite ? '♔' : '♚'),
+        h('span', { class: `side-dot ${rep.color}`, title: `Con ${isWhite ? 'blancas' : 'negras'}` }),
         rep.name,
       ),
       h('p', { class: 'muted small' },

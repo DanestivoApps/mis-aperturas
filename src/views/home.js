@@ -1,52 +1,157 @@
-// Inicio: lo que toca hoy, tus repertorios y acceso a la biblioteca.
-import { h, fill, toast, download, safeFilename, openDialog, dropdown } from '../dom.js';
-import { getData, addRepertoire, removeRepertoire, save, streak, todayCount, updateSettings } from '../store.js';
-import { newRepertoire, exportPgn, repStats, weakKeys, resetProgress, allLines } from '../repertoire.js';
-import { coverageGaps, gameActions, trapExercises } from '../insights.js';
+// Hoy: qué hacer ahora, paso a paso, y cómo van tus aperturas.
+import { h, fill, toast, openDialog } from '../dom.js';
+import { getData, addRepertoire, streak, todayCount, updateSettings } from '../store.js';
+import { newRepertoire, repStats } from '../repertoire.js';
+import { coverageGaps, gameActions } from '../insights.js';
+import { buildLessons, isLearned, lessonText } from '../lessons.js';
+import { todaySteps, nextStep, PUZZLES_PER_DAY } from '../today.js';
 import { actionList } from './actions.js';
-import { puzzleCount } from './tactics.js';
 import { loadReport, refreshReport } from '../partidas.js';
 import { describeDue } from '../srs.js';
-import { LEVELS, COURSES, getCourse } from '../library.js';
+import { COURSES, getCourse } from '../library.js';
 import { icon } from '../icons.js';
+import { san } from '../notation.js';
 import { miniBoard, courseFen, repFen } from '../miniboard.js';
-import { outdatedReps, updateCourse, updateMessage, restoreCourse, repSnapshot, restoreSnapshot } from '../courses.js';
+import { outdatedReps, updateCourse, updateMessage } from '../courses.js';
+import { rerender } from './rep-menu.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export function renderHome(root) {
   const reps = getData().repertoires;
-  const page = h('section', { class: 'page' });
+  const page = h('section', { class: 'page home' });
   root.append(page);
   if (!reps.length) {
     page.append(welcome());
     return;
   }
-  const insights = h('div', { class: 'insights' });
+  const games = h('section', { class: 'home-games' });
   page.append(
     today(reps),
     updateBanner() ?? '',
-    insights,
-    h('div', { class: 'section-head' },
-      h('h2', null, 'Tus repertorios'),
-      h('div', { class: 'section-actions' },
-        h('button', { class: 'btn', onClick: addDialog }, icon('plus'), 'Añadir'),
-      ),
-    ),
-    h('div', { class: 'rep-grid' }, reps.map(repCard)),
+    openings(reps),
+    games,
   );
-  fill(insights, gamesCard(reps, loadReport()), gapsNote(reps));
+  fill(games, gamesCard(reps, loadReport()));
   // Las partidas se analizan solas en segundo plano; al terminar se redibuja este bloque.
   const shown = loadReport()?.at;
   refreshReport()
     .then((report) => {
-      if (report && report.at !== shown && insights.isConnected) fill(insights, gamesCard(reps, report), gapsNote(reps));
+      if (report && report.at !== shown && games.isConnected) fill(games, gamesCard(reps, report));
     })
     .catch((err) => {
-      if (insights.isConnected && getData().settings.chesscomUser) {
-        insights.prepend(h('p', { class: 'muted small' }, `No se pudieron leer tus partidas: ${err.message}`));
+      if (games.isConnected && getData().settings.chesscomUser) {
+        games.append(h('p', { class: 'muted small' }, `No se pudieron leer tus partidas: ${err.message}`));
       }
     });
+}
+
+// ---------- La sesión de hoy ----------
+
+const STEP_VIEW = {
+  repaso: (s) => ({
+    title: s.done ? 'Repaso hecho' : `Repasar ${plural(s.count, 'jugada', 'jugadas')}`,
+    text: s.done ? 'No queda nada por repasar hoy.' : 'Las que estás a punto de olvidar.',
+    go: `Repasar ${plural(s.count, 'jugada', 'jugadas')}`,
+  }),
+  leccion: (s) => {
+    if (!s.lesson) return { title: 'Lección hecha', text: 'Ya no te quedan lecciones por aprender.' };
+    const t = lessonText(s.lesson, s.rep.positions, san);
+    return {
+      title: s.done ? 'Lección hecha' : `Lección: ${t.title.charAt(0).toLowerCase()}${t.title.slice(1)}`,
+      text: s.done ? `La siguiente de ${s.rep.name}: ${t.title}.` : `${s.rep.name}, ${plural(s.lesson.keys.length, 'jugada nueva', 'jugadas nuevas')}.`,
+      go: 'Empezar la lección',
+    };
+  },
+  tacticas: (s) => ({
+    title: s.done ? 'Tácticas hechas' : `${PUZZLES_PER_DAY} problemas de táctica`,
+    text: s.done ? 'Los problemas de hoy están resueltos.' : `De partidas reales de ${getCourse(s.course).name}.${s.count ? ` Llevas ${s.count}.` : ''}`,
+    go: 'Resolver tácticas',
+  }),
+};
+
+function today(reps) {
+  const steps = todaySteps(reps);
+  const step = nextStep(steps);
+  const lesson = steps.find((s) => s.id === 'leccion' && s.lesson);
+  const days = streak();
+  const moves = todayCount();
+  const goal = getData().settings.dailyGoal;
+  const nextDue = Math.min(...reps.flatMap((r) => Object.values(r.cards).map((c) => c.due)));
+
+  const action = step
+    ? h('a', { class: 'btn primary big', href: step.href }, STEP_VIEW[step.id](step).go, icon('arrow'))
+    : lesson
+      ? h('a', { class: 'btn big', href: lesson.href }, 'Otra lección', icon('arrow'))
+      : h('a', { class: 'btn big', href: '#/biblioteca' }, icon('book'), 'Aprender otra apertura');
+
+  return h('section', { class: 'today' },
+    h('div', { class: 'today-main' },
+      h('h1', null, step ? 'Tu sesión de hoy' : 'Por hoy, hecho'),
+      h('p', { class: 'muted today-meta' }, [
+        days ? plural(days, 'día seguido', 'días seguidos') : null,
+        goal ? `${moves} de ${goal} jugadas respondidas` : moves ? plural(moves, 'jugada respondida', 'jugadas respondidas') : null,
+        !step && Number.isFinite(nextDue) ? `próximo repaso ${describeDue(nextDue)}` : null,
+      ].filter(Boolean).join(' · ')),
+      h('ol', { class: 'today-steps' }, steps.map((s, i) => {
+        const v = STEP_VIEW[s.id](s);
+        const inner = [
+          h('span', { class: 'today-mark' }, s.done ? icon('check') : String(i + 1)),
+          h('span', null, h('strong', null, v.title), h('span', { class: 'muted' }, v.text)),
+        ];
+        return h('li', { class: s.done ? 'done' : s === step ? 'now' : '' },
+          s.href && !s.done ? h('a', { href: s.href }, inner) : h('div', null, inner));
+      })),
+      h('div', { class: 'today-actions' }, action),
+    ),
+    lesson ? lessonPreview(lesson) : null,
+  );
+}
+
+// La posición de la próxima lección, en grande: se ve de qué va antes de entrar.
+function lessonPreview({ rep, lesson, href }) {
+  const line = lesson.lines[0];
+  const at = line.path[line.fresh[0]];
+  return h('a', { class: 'today-board', href, tabindex: '-1', 'aria-hidden': 'true' }, miniBoard(rep.positions[at.from].fen, rep.color));
+}
+
+// ---------- Tus aperturas ----------
+
+function openings(reps) {
+  const gaps = coverageGaps(reps);
+  const groups = [['white', 'Con blancas'], ['black', 'Con negras']]
+    .map(([color, title]) => [title, reps.filter((r) => r.color === color)])
+    .filter(([, list]) => list.length);
+  return h('section', { class: 'home-openings' },
+    h('div', { class: 'section-head' },
+      h('h2', null, 'Tus aperturas'),
+      h('div', { class: 'section-actions' },
+        h('button', { class: 'btn', onClick: newRepDialog }, 'Crear una mía'),
+        h('a', { class: 'btn', href: '#/biblioteca' }, icon('plus'), 'Añadir curso')),
+    ),
+    groups.map(([title, list]) => h('div', { class: 'opening-group' },
+      groups.length > 1 ? h('h3', null, title) : null,
+      h('ul', { class: 'opening-list' }, list.map((rep) => h('li', null, openingCard(rep)))))),
+    gaps.length
+      ? h('p', { class: 'home-gaps' }, 'Aún no tienes nada preparado contra ', h('strong', null, gaps.slice(0, 3).map((g) => g.label).join(', ')),
+          gaps.length > 3 ? ` y ${gaps.length - 3} más` : '', '. ', h('a', { href: '#/plan' }, 'Ver qué te conviene'))
+      : null,
+  );
+}
+
+function openingCard(rep) {
+  const s = repStats(rep);
+  const course = getCourse(rep.source?.course);
+  const lessons = buildLessons(rep).filter((l) => l.owned);
+  const done = lessons.filter((l) => isLearned(rep, l)).length;
+  const pct = lessons.length ? Math.round((done / lessons.length) * 100) : 0;
+  const status = s.due ? `${s.due} por repasar` : !s.total ? 'Sin jugadas todavía' : done === lessons.length ? 'Al día' : `${done} de ${lessons.length} lecciones`;
+  return h('a', { class: 'opening-card', href: `#/apertura/${rep.id}` },
+    miniBoard(course ? courseFen(course) : repFen(rep), rep.color),
+    h('span', { class: 'opening-card-text' },
+      h('strong', null, rep.name),
+      h('span', { class: `small ${s.due ? 'due' : 'muted'}` }, status),
+      h('span', { class: 'progress', role: 'img', 'aria-label': `${done} de ${lessons.length} lecciones aprendidas` }, h('span', { style: `width:${pct}%` }))));
 }
 
 // ---------- Tus partidas ----------
@@ -55,125 +160,43 @@ function gamesCard(reps, report) {
   const user = getData().settings.chesscomUser;
   if (!user) {
     const input = h('input', { type: 'text', placeholder: 'Tu usuario de Chess.com', autocomplete: 'off', 'aria-label': 'Usuario de Chess.com' });
-    return h('form', {
-      class: 'card insight-card',
-      onSubmit: (e) => {
-        e.preventDefault();
-        const name = input.value.trim();
-        if (!name) return;
-        updateSettings({ chesscomUser: name, gamesSource: 'chesscom' });
-        toast('Analizando tus partidas…', 'info');
-        rerender();
+    return [
+      h('h2', null, 'Aprende de tus partidas'),
+      h('form', {
+        class: 'games-connect',
+        onSubmit: (e) => {
+          e.preventDefault();
+          const name = input.value.trim();
+          if (!name) return;
+          updateSettings({ chesscomUser: name, gamesSource: 'chesscom' });
+          toast('Analizando tus partidas…', 'info');
+          rerender();
+        },
       },
-    },
-      h('h3', null, icon('chart'), ' Aprende de tus partidas'),
-      h('p', { class: 'muted small' }, 'Con tu usuario de Chess.com, la app mira tus últimas partidas y te dice dónde te sales del repertorio, qué te juegan sin tenerlo preparado y qué repasar primero.'),
-      h('div', { class: 'inline-field' }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Conectar')),
-    );
+        h('p', { class: 'muted' }, 'Con tu usuario de Chess.com verás dónde te sales de lo aprendido, y lo que te juegan de verdad irá primero en los repasos.'),
+        h('div', { class: 'inline-field' }, input, h('button', { class: 'btn', type: 'submit' }, 'Conectar'))),
+    ];
   }
-  if (!report) {
-    return h('div', { class: 'card insight-card' },
-      h('h3', null, icon('chart'), ` Tus partidas de ${user}`),
-      h('p', { class: 'muted small' }, 'Analizando tus últimas partidas de Chess.com…'));
-  }
+  if (!report) return [h('h2', null, 'De tus partidas'), h('p', { class: 'muted' }, 'Leyendo tus últimas partidas de Chess.com…')];
   const actions = gameActions(report, reps);
   const played = (report.played?.white ?? 0) + (report.played?.black ?? 0);
-  return h('div', { class: 'card insight-card' },
+  return [
     h('div', { class: 'section-head' },
-      h('h3', null, icon('chart'), ` Tus últimas ${played} partidas`),
-      h('a', { class: 'small', href: '#/partidas' }, actions.length > 3 ? `Ver los ${actions.length} pasos` : 'Ver todo'),
-    ),
+      h('h2', null, `De tus últimas ${played} partidas`),
+      h('a', { class: 'btn', href: '#/partidas' }, actions.length > 2 ? `Ver los ${actions.length} consejos` : 'Ver las partidas')),
     actions.length
-      ? [h('p', { class: 'muted small' }, 'Qué hacer ahora, por orden de importancia:'), actionList(actions, { limit: 3, onChange: rerender })]
-      : h('p', { class: 'muted small' }, 'En tus últimas partidas no hay nada que no tengas preparado. Al repasar, lo que te sale en tus partidas va primero.'),
-  );
-}
-
-// Huecos del repertorio: salidas habituales para las que no tienes nada.
-function gapsNote(reps) {
-  const gaps = coverageGaps(reps);
-  if (!gaps.length) return null;
-  return h('div', { class: 'notice warn gaps-note' },
-    h('span', null, icon('alert'), ' Te falta preparar: ', h('strong', null, gaps.slice(0, 4).map((g) => g.label).join(', ')),
-      gaps.length > 4 ? ` y ${gaps.length - 4} más` : '', '.'),
-    h('a', { class: 'btn', href: '#/plan' }, 'Ver mi plan'),
-  );
-}
-
-function rerender() {
-  window.dispatchEvent(new HashChangeEvent('hashchange'));
-}
-
-// Jugadas que tocan hoy en un repertorio: las vencidas y las nuevas que caben en una sesión.
-function pendingCount(rep) {
-  const s = repStats(rep);
-  return s.due + Math.min(s.fresh, getData().settings.newPerSession);
-}
-
-const nextDueOf = (rep) => Object.values(rep.cards).reduce((min, c) => Math.min(min, c.due), Infinity);
-
-// ---------- Hoy ----------
-function today(reps) {
-  const settings = getData().settings;
-  const pendingReps = reps.filter((rep) => pendingCount(rep) > 0);
-  const due = reps.reduce((n, rep) => n + repStats(rep).due, 0);
-  const fresh = pendingReps.reduce((n, rep) => n + Math.min(repStats(rep).fresh, settings.newPerSession), 0);
-  const pending = due + fresh;
-  const days = streak();
-  const nextDue = Math.min(...reps.map(nextDueOf));
-
-  const detail = pending
-    ? [due ? `${due} para repasar` : null, fresh ? plural(fresh, 'nueva por aprender', 'nuevas por aprender') : null]
-        .filter(Boolean).join(' · ')
-    : Number.isFinite(nextDue) ? `Próximo repaso: ${describeDue(nextDue)}.` : 'Añade jugadas a tus repertorios para empezar.';
-
-  return h('div', { class: `today ${pending ? '' : 'done'}` },
-    h('div', { class: 'today-main' },
-      h('p', { class: 'today-label' }, 'Hoy'),
-      h('h1', null, pending ? plural(pending, 'jugada pendiente', 'jugadas pendientes') : 'Estás al día'),
-      h('p', { class: 'muted' }, detail),
-      h('div', { class: 'today-actions' },
-        pending
-          ? h('a', { class: 'btn primary big', href: `#/entrenar/${pendingReps[0].id}?todo=1` }, icon('play'), 'Empezar a entrenar')
-          : h('a', { class: 'btn big', href: '#/biblioteca' }, icon('book'), 'Aprender otra apertura'),
-        days
-          ? h('span', { class: 'streak', title: 'Días seguidos entrenando' }, icon('flame'), plural(days, 'día seguido', 'días seguidos'))
-          : null,
-      ),
-    ),
-    goalRing(settings.dailyGoal),
-  );
-}
-
-// Anillo con las jugadas respondidas hoy frente al objetivo diario (Ajustes).
-function goalRing(goal) {
-  if (!goal) return null;
-  const count = todayCount();
-  const done = count >= goal;
-  const length = 2 * Math.PI * 34;
-  const ring = h('div', {
-    class: `goal-ring ${done ? 'done' : ''}`,
-    role: 'img',
-    'aria-label': `Objetivo de hoy: ${count} de ${goal} jugadas`,
-    title: 'Jugadas respondidas hoy. Cambia el objetivo en Ajustes.',
-  });
-  ring.innerHTML = `<svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="34"/><circle class="fill" cx="40" cy="40" r="34" stroke-dasharray="${length.toFixed(1)}" stroke-dashoffset="${(length * (1 - Math.min(1, count / goal))).toFixed(1)}"/></svg>`;
-  ring.append(h('div', { class: 'goal-ring-text' },
-    done ? icon('check') : h('strong', null, String(count)),
-    h('span', null, done ? 'objetivo' : `de ${goal}`)));
-  return ring;
+      ? actionList(actions, { limit: 2, onChange: rerender })
+      : h('p', { class: 'muted' }, 'No hay nada en ellas que no tengas preparado.'),
+  ];
 }
 
 function updateBanner() {
   const outdated = outdatedReps();
   if (!outdated.length) return null;
-  return h('div', { class: 'update-banner' },
-    h('span', null,
-      h('strong', null, `Hay mejoras en ${outdated.length === 1 ? '1 curso' : `${outdated.length} cursos`} que tienes`),
-      h('span', { class: 'muted small' }, ` (${outdated.map((r) => r.name).join(', ')}). Se conserva tu progreso y las jugadas que añadiste tú.`),
-    ),
+  return h('div', { class: 'notice info' },
+    h('span', null, `Hay una versión mejorada de ${outdated.length === 1 ? outdated[0].name : `${outdated.length} de tus cursos`}. Tu progreso se conserva.`),
     h('button', {
-      class: 'btn primary',
+      class: 'btn small',
       onClick: () => {
         let added = 0;
         let removed = 0;
@@ -189,167 +212,6 @@ function updateBanner() {
   );
 }
 
-// ---------- Repertorios ----------
-function repCard(rep) {
-  const s = repStats(rep);
-  const settings = getData().settings;
-  const pending = pendingCount(rep);
-  const pct = s.total ? Math.round((s.learned / s.total) * 100) : 0;
-  const nextDue = nextDueOf(rep);
-  const isWhite = rep.color === 'white';
-  const freshToday = Math.min(s.fresh, settings.newPerSession);
-
-  const course = getCourse(rep.source?.course);
-  return h('article', { class: 'rep-card' },
-    h('div', { class: 'rep-card-top' },
-      h('a', { class: 'rep-thumb', href: `#/editar/${rep.id}`, tabindex: '-1', title: 'Ver las jugadas' },
-        miniBoard(course ? courseFen(course) : repFen(rep), rep.color)),
-      h('div', { class: 'rep-info' },
-        h('div', { class: 'rep-card-head' },
-          h('div', { class: 'rep-title' },
-            h('h3', null, rep.name),
-            h('span', { class: 'muted small' },
-              h('span', { class: `side-dot ${rep.color}` }), isWhite ? 'Blancas' : 'Negras',
-              rep.source ? ` · ${LEVELS[rep.source.level]?.name ?? ''}` : ''),
-          ),
-          repMenu(rep, s),
-        ),
-        h('div', { class: 'rep-progress' },
-      h('div', { class: 'progress', title: `${pct}% aprendido` }, h('span', { style: `width:${pct}%` })),
-          h('span', { class: 'muted small' }, s.total ? `${s.learned}/${s.total} aprendidas` : 'Sin jugadas todavía'),
-        ),
-        repStatus(s, pending, freshToday, nextDue),
-      ),
-    ),
-    h('div', { class: 'rep-actions' },
-      pending ? h('a', { class: 'btn primary', href: `#/entrenar/${rep.id}` }, icon('play'), `Entrenar (${pending})`) : null,
-      s.total
-        ? h('a', {
-            class: `btn ${pending ? '' : 'primary'}`,
-            href: `#/entrenar/${rep.id}?modo=libre`,
-            title: 'Todas las líneas en orden aleatorio, sin tocar tus fechas de repaso',
-          }, icon('target'), 'Practicar')
-        : null,
-      s.total ? null : h('a', { class: 'btn primary', href: `#/editar/${rep.id}` }, icon('pencil'), 'Añadir jugadas'),
-    ),
-  );
-}
-
-// Qué toca en este repertorio, en una línea: lo pendiente, o cuándo es el próximo repaso.
-function repStatus(s, pending, freshToday, nextDue) {
-  const parts = [];
-  if (s.due) parts.push(h('span', { class: 'due' }, `${s.due} para repasar`));
-  if (freshToday) parts.push(plural(freshToday, 'nueva', 'nuevas'));
-  if (!pending && s.total) {
-    parts.push(h('span', { class: 'ok' }, `✓ Al día${Number.isFinite(nextDue) ? ` · repaso ${describeDue(nextDue)}` : ''}`));
-  }
-  if (s.gaps) {
-    parts.push(h('span', { class: 'warn', title: 'Posiciones donde te toca mover y no tienes respuesta' }, `${s.gaps} sin respuesta`));
-  }
-  if (!parts.length) return null;
-  return h('p', { class: 'rep-status small' }, parts.flatMap((p, i) => (i ? [' · ', p] : [p])));
-}
-
-function repMenu(rep, s) {
-  const weak = weakKeys(rep).length;
-  return dropdown('⋯', [
-    weak ? { label: `Repasar mis errores (${weak})`, href: `#/entrenar/${rep.id}?modo=errores` } : null,
-    s.total ? { label: 'Contrarreloj', href: `#/contrarreloj/${rep.id}` } : null,
-    trapCount(rep) ? { label: `Trampas (${trapCount(rep)})`, href: `#/entrenar/${rep.id}?modo=trampas`, title: 'El rival se equivoca: encuentra cómo castigarlo' } : null,
-    puzzleCount(rep.source?.course) ? { label: `Tácticas (${puzzleCount(rep.source.course)})`, href: `#/tacticas/${rep.source.course}`, title: 'Problemas de partidas reales con esta apertura' } : null,
-    { label: 'Editar jugadas', href: `#/editar/${rep.id}` },
-    'sep',
-    { label: 'Renombrar', onClick: () => renameRep(rep) },
-    {
-      label: 'Duplicar',
-      title: 'Copia las jugadas y comentarios, sin el progreso de repaso',
-      onClick: () => {
-        const copy = newRepertoire(`${rep.name} (copia)`, rep.color);
-        copy.positions = structuredClone(rep.positions);
-        addRepertoire(copy);
-        toast('Repertorio duplicado (sin progreso)', 'ok');
-        rerender();
-      },
-    },
-    { label: 'Exportar PGN', onClick: () => download(`${safeFilename(rep.name)}.pgn`, exportPgn(rep), 'application/x-chess-pgn') },
-    'sep',
-    {
-      label: 'Volver a aprender desde cero',
-      title: 'Todas las jugadas vuelven a ser nuevas y las aprendes otra vez con pistas',
-      onClick: () => {
-        if (!confirm(`¿Volver a aprender "${rep.name}" desde cero? Todas sus jugadas volverán a ser nuevas.`)) return;
-        const snap = repSnapshot(rep);
-        const count = resetProgress(rep);
-        save(rep);
-        toast(`Progreso reiniciado: ${count} jugadas vuelven a ser nuevas`, 'ok', undo(rep, snap));
-        rerender();
-      },
-    },
-    rep.source
-      ? {
-          label: 'Restaurar curso original',
-          title: 'Quita tus cambios y recupera el curso tal cual está en la biblioteca (tu progreso se conserva)',
-          onClick: () => {
-            if (!confirm(`¿Restaurar "${rep.name}" como en la biblioteca? Se quitan las jugadas que añadiste tú y vuelven las que borraste.`)) return;
-            const snap = repSnapshot(rep);
-            restoreCourse(rep);
-            toast('Curso restaurado como en la biblioteca', 'ok', undo(rep, snap));
-            rerender();
-          },
-        }
-      : null,
-    'sep',
-    {
-      label: 'Borrar repertorio',
-      danger: true,
-      onClick: () => {
-        if (!confirm(`¿Seguro que quieres borrar "${rep.name}"? No se puede deshacer.`)) return;
-        removeRepertoire(rep.id);
-        toast('Repertorio borrado');
-        rerender();
-      },
-    },
-  ], { label: `Más opciones de ${rep.name}` });
-}
-
-const undo = (rep, snap) => ({
-  label: 'Deshacer',
-  onClick: () => {
-    restoreSnapshot(rep, snap);
-    rerender();
-  },
-});
-
-function renameRep(rep) {
-  const name = prompt('Nuevo nombre del repertorio:', rep.name);
-  if (!name?.trim()) return;
-  rep.name = name.trim();
-  save(rep);
-  rerender();
-}
-
-// ---------- Añadir ----------
-function addDialog() {
-  const close = openDialog('Añadir un repertorio',
-    h('div', { class: 'add-options' },
-      h('a', { class: 'welcome-option primary', href: '#/biblioteca', onClick: () => close() },
-        h('span', { class: 'welcome-icon' }, icon('book')),
-        h('span', null,
-          h('strong', null, 'Un curso de la biblioteca'),
-          h('span', { class: 'muted small' }, `${COURSES.length} aperturas con la idea de cada jugada explicada.`)),
-        h('span', { class: 'welcome-arrow' }, icon('arrow')),
-      ),
-      h('button', { class: 'welcome-option', type: 'button', onClick: () => { close(); newRepDialog(); } },
-        h('span', { class: 'welcome-icon' }, icon('pencil')),
-        h('span', null,
-          h('strong', null, 'Tu propio repertorio'),
-          h('span', { class: 'muted small' }, 'Juega las jugadas en el tablero o importa un PGN.')),
-        h('span', { class: 'welcome-arrow' }, icon('arrow')),
-      ),
-    ),
-  );
-}
-
 // ---------- Nuevo repertorio ----------
 function newRepDialog() {
   let color = 'white';
@@ -362,9 +224,9 @@ function newRepDialog() {
         color = c;
         colorBtns.forEach((b) => b.classList.toggle('on', b === e.currentTarget));
       },
-    }, c === 'white' ? '♔ Blancas' : '♚ Negras'),
+    }, c === 'white' ? 'Blancas' : 'Negras'),
   );
-  const close = openDialog('Nuevo repertorio',
+  const close = openDialog('Crear un repertorio',
     h('form', {
       onSubmit: (e) => {
         e.preventDefault();
@@ -378,9 +240,7 @@ function newRepDialog() {
     },
       h('label', { class: 'field' }, h('span', null, 'Nombre'), nameInput),
       h('div', { class: 'field' }, h('span', null, 'Juegas con'), h('div', { class: 'segmented' }, colorBtns)),
-      h('p', { class: 'muted small' },
-        'Lo crearás jugando en el tablero o importando un PGN. ¿Prefieres un curso ya hecho? ',
-        h('a', { href: '#/biblioteca', onClick: () => close() }, 'Mira la biblioteca'), '.'),
+      h('p', { class: 'muted small' }, 'Después juegas las jugadas en el tablero o importas un PGN, y la app las reparte en lecciones.'),
       h('div', { class: 'dialog-actions' },
         h('button', { type: 'button', class: 'btn', onClick: () => close() }, 'Cancelar'),
         h('button', { type: 'submit', class: 'btn primary' }, 'Crear'),
@@ -390,44 +250,22 @@ function newRepDialog() {
   nameInput.focus();
 }
 
-const trapCache = new WeakMap();
-function trapCount(rep) {
-  if (!trapCache.has(rep)) trapCache.set(rep, trapExercises(rep, allLines(rep)).length);
-  return trapCache.get(rep);
-}
-
 // ---------- Primera vez ----------
 function welcome() {
+  const picks = ['italiana', 'londres', 'caro-kann'].map(getCourse);
   return h('div', { class: 'welcome' },
-    h('h1', null, 'Aprende tus aperturas'),
-    h('p', { class: 'muted' },
-      'El rival juega las jugadas de tu repertorio y tú respondes. La repetición espaciada te pregunta cada jugada justo antes de que la olvides.'),
-    h('a', { class: 'welcome-option primary', href: '#/biblioteca' },
-      h('span', { class: 'welcome-icon' }, icon('book')),
-      h('span', null,
-        h('strong', null, 'Elige un curso de la biblioteca'),
-        h('span', { class: 'muted small' },
-          `${COURSES.length} cursos con la idea de cada jugada explicada: Italiana, Española, Londres, Caro-Kann, Najdorf, Nimzoindia…`),
-      ),
-      h('span', { class: 'welcome-arrow' }, icon('arrow')),
-    ),
-    h('a', { class: 'welcome-option', href: '#/plan' },
-      h('span', { class: 'welcome-icon' }, icon('target')),
-      h('span', null,
-        h('strong', null, 'Hazme un plan de repertorio'),
-        h('span', { class: 'muted small' }, 'Dime cómo te gusta jugar y te propongo una apertura con blancas y una respuesta a cada salida con negras.'),
-      ),
-      h('span', { class: 'welcome-arrow' }, icon('arrow')),
-    ),
-    h('button', { class: 'welcome-option', type: 'button', onClick: newRepDialog },
-      h('span', { class: 'welcome-icon' }, icon('pencil')),
-      h('span', null,
-        h('strong', null, 'Crea tu propio repertorio'),
-        h('span', { class: 'muted small' }, 'Juega las jugadas en el tablero o importa un PGN.'),
-      ),
-      h('span', { class: 'welcome-arrow' }, icon('arrow')),
-    ),
-    h('p', { class: 'muted small' }, '¿Tienes una copia de seguridad o usas otro dispositivo? Ve a ',
-      h('a', { href: '#/ajustes' }, 'Ajustes'), '.'),
+    h('h1', null, 'Aprende a jugar tus aperturas, no solo a memorizarlas'),
+    h('p', { class: 'lead' }, 'Lecciones de cinco jugadas con el porqué de cada una. Luego las recuerdas sin ayuda, y vuelven justo antes de que las olvides.'),
+    h('h2', null, 'Empieza por una de estas'),
+    h('ul', { class: 'welcome-picks' }, picks.map((c) => h('li', null,
+      h('a', { class: 'course-tile', href: `#/apertura/${c.id}` },
+        miniBoard(courseFen(c), c.color),
+        h('strong', null, c.name),
+        h('span', { class: 'muted small' }, `Con ${c.color === 'white' ? 'blancas' : 'negras'}, contra ${c.against}`))))),
+    h('div', { class: 'welcome-more' },
+      h('a', { class: 'btn', href: '#/biblioteca' }, icon('book'), `Ver las ${COURSES.length} aperturas`),
+      h('a', { class: 'btn', href: '#/plan' }, icon('target'), 'Que me proponga un repertorio'),
+      h('button', { class: 'btn', onClick: newRepDialog }, icon('pencil'), 'Crear el mío')),
+    h('p', { class: 'muted small' }, '¿Vienes de otro dispositivo? Recupera tu copia en ', h('a', { href: '#/ajustes' }, 'Ajustes'), '.'),
   );
 }
