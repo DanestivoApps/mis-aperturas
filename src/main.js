@@ -65,12 +65,16 @@ const routes = [
 
 const TITLES = { plan: 'Plan de repertorio', biblioteca: 'Biblioteca', estadisticas: 'Progreso', partidas: 'Partidas', ajustes: 'Ajustes' };
 
+// Cada pantalla empieza arriba. Si el navegador recupera la posición por su cuenta, lo hace a mitad de la
+// animación de entrada y la página queda desplazada.
+history.scrollRestoration = 'manual';
+
 function route() {
   cleanup?.();
   cleanup = null;
   closeDialogs();
   app.replaceChildren();
-  window.scrollTo(0, 0); // con la página vacía: después de pintar, a veces el navegador recupera la posición anterior
+  window.scrollTo(0, 0);
   const hash = location.hash || '#/';
   const [path, search = ''] = hash.split('?');
   const query = new URLSearchParams(search);

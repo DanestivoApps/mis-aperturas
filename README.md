@@ -70,9 +70,12 @@ enseña qué pasa si juegas la tuya.
 ### Diseño: cristal líquido
 Los tableros son lo único sólido; todo lo demás son piezas de vidrio que flotan encima. En Chrome, Edge y
 Android el borde de cada pieza **refracta de verdad** lo que tiene detrás: `src/glass.js` calcula para cada
-tamaño cuánto se desvía la luz (ley de Snell) y lo aplica con un filtro SVG en `backdrop-filter`. Safari y
-Firefox no permiten filtros SVG ahí, así que muestran el cristal esmerilado con sus brillos, sin refracción.
-Si la pantalla va a tirones, se aligera solo (también se puede elegir en Ajustes).
+forma cuánto se desvía la luz (ley de Snell) y lo aplica con un filtro SVG en `backdrop-filter`. El mapa de la
+lente son solo las esquinas y unas tiras de un píxel: el navegador lo reenvía en cada fotograma y su tamaño es lo
+que decide si va fluido. Safari y Firefox no permiten filtros SVG ahí, así que muestran el cristal esmerilado con
+sus brillos, sin refracción.
+Si la pantalla va a tirones, se aligera solo, primero sin refracción y luego sin esmerilado (también se puede
+elegir en Ajustes).
 
 Cuatro fondos (Laguna, Nogal, Ciruela y Grafito), cada uno en claro y oscuro. El verde y el rojo se reservan
 para acierto y fallo. Tipografía SN Pro, incluida en la app (funciona sin conexión).

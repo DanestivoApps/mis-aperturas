@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bend, edge, isSlow, canRefract } from '../src/glass.js';
+import { bend, edge, fade, slices, isSlow, canRefract } from '../src/glass.js';
 
 describe('refracción del borde', () => {
   it('dobla más cuanto más cerca del borde y nada en el centro', () => {
@@ -30,6 +30,34 @@ describe('distancia al borde', () => {
     expect(inside.d).toBeCloseTo(20 - Math.hypot(10, 10));
     expect(Math.hypot(inside.nx, inside.ny)).toBeCloseTo(1);
     expect(edge(1, 1, 200, 100, 20).d).toBeLessThan(0);
+  });
+});
+
+describe('trozos del mapa', () => {
+  const covers = (parts, x, y) => parts.some(({ to }) => x >= to.x && x < to.x + to.w && y >= to.y && y < to.y + to.h);
+  const drawn = (parts) => parts.reduce((sum, { from }) => sum + from.w * from.h, 0);
+
+  it('cubren la pieza entera sin salirse, sea cual sea su forma', () => {
+    for (const [w, h, r, bezel] of [[380, 600, 32, 28], [380, 66, 33, 17], [56, 56, 28, 18], [132, 44, 22, 15], [1120, 3000, 32, 28]]) {
+      const parts = slices(w, h, r, bezel);
+      for (let x = 0; x < w; x += 3) for (let y = 0; y < h; y += 3) expect(covers(parts, x, y), `${w}x${h} en ${x},${y}`).toBe(true);
+      for (const { to } of parts) {
+        expect(to.x >= 0 && to.y >= 0).toBe(true);
+        expect(to.x + to.w).toBeLessThanOrEqual(w);
+        expect(to.y + to.h).toBeLessThanOrEqual(h);
+      }
+    }
+  });
+
+  it('dibujan una parte mínima de las tarjetas grandes: es lo que las hace fluidas', () => {
+    expect(drawn(slices(380, 600, 32, 28))).toBeLessThan((380 * 600) / 30);
+    expect(drawn(slices(1120, 3000, 32, 28))).toBeLessThan((1120 * 3000) / 300);
+    expect(slices(380, 66, 33, 17)).toHaveLength(3); // la barra de abajo del móvil
+    expect(slices(56, 56, 28, 18)).toHaveLength(1);
+  });
+
+  it('el centro queda esmerilado del todo y el borde, limpio', () => {
+    expect([fade(-1), fade(0), fade(0.5), fade(1), fade(3)]).toEqual([0, 0, 0.5, 1, 1]);
   });
 });
 

@@ -2,13 +2,15 @@
    La refracción la calcula glass.js con los números que cada pieza declara aquí. */
 
 @property --lens { syntax: '*'; inherits: false; }
+@property --centre { syntax: '*'; inherits: false; }
+@property --edge { syntax: '*'; inherits: false; }
 @property --px { syntax: '*'; inherits: false; }
 @property --py { syntax: '*'; inherits: false; }
 
 .glass {
   --bezel: 30;
   --depth: 42;
-  --clear: 0.7;
+  --clear: 0.4;
   --frost: 11;
   --chroma: 0.04;
   --body: var(--tint);
@@ -31,9 +33,9 @@
   box-shadow: 0 14px 36px -8px var(--shade), inset 0 0 18px var(--rim-dim), inset 0 -10px 22px -14px var(--rim);
 }
 
-/* Con lente, el tinte del centro lo pone el filtro y el canto queda casi limpio. Aquí, solo un velo. */
-.refracts .glass::before { backdrop-filter: var(--lens, blur(16px)) saturate(1.35); background: color-mix(in oklch, var(--body) 35%, transparent); }
-.refracts .nav-drop::before, .refracts .tray::before { background: var(--body); }
+/* Con lente: ::before dobla la luz y dibuja el canto; ::after esmerila y tiñe el centro para que el texto se lea.
+   El canto queda casi limpio, solo con un velo, que es donde se ve la refracción. */
+.refracts .glass::before { backdrop-filter: var(--lens, blur(16px)) saturate(1.35); }
 
 /* El canto: donde da la luz. */
 .glass::after {
@@ -47,6 +49,17 @@
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;
+}
+
+.refracts .glass[data-lens]::before { --edge: inherit; background: var(--edge) 0 0 / 100% 100%, color-mix(in oklch, var(--body) 35%, transparent); }
+.refracts .glass[data-lens]::after {
+  --centre: inherit;
+  z-index: -1;
+  padding: 0;
+  background: oklch(from var(--body) l calc(c * 1.3) h / calc(alpha * 0.85));
+  backdrop-filter: blur(calc(var(--frost) * 1px));
+  -webkit-mask: var(--centre) 0 0 / 100% 100% no-repeat;
+  mask: var(--centre) 0 0 / 100% 100% no-repeat;
 }
 
 .lite .glass::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in oklch, var(--tint-solid) 88%, transparent); }
